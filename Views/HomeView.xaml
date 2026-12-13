@@ -1,0 +1,87 @@
+<UserControl x:Class="Win11Md3.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="36,32,36,36" MaxWidth="920" HorizontalAlignment="Left">
+            <TextBlock Text="Home" Style="{StaticResource Md3DisplaySmall}" />
+            <TextBlock Text="Your Material Design 3 starter shell is ready. Replace this view with your own content."
+                       Style="{StaticResource Md3BodyLarge}"
+                       Foreground="{DynamicResource Md3OnSurfaceVariant}"
+                       Margin="0,8,0,28" />
+
+            <!-- Empty starter surface -->
+            <Border Style="{StaticResource Md3TonalCard}" Padding="28">
+                <StackPanel>
+                    <Border Width="48"
+                            Height="48"
+                            CornerRadius="14"
+                            HorizontalAlignment="Left"
+                            Background="{DynamicResource Md3PrimaryContainer}">
+                        <Path Width="22"
+                              Height="22"
+                              Stretch="Uniform"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"
+                              Fill="{DynamicResource Md3OnPrimaryContainer}"
+                              Data="{StaticResource IconHome}" />
+                    </Border>
+
+                    <TextBlock Text="Start building here"
+                               Style="{StaticResource Md3HeadlineSmall}"
+                               Margin="0,20,0,6" />
+                    <TextBlock Text="Edit Views/HomeView.xaml to add your UI, register new routes in MainWindow.xaml.cs, and reuse MD3 surface brushes and pill button styles from Theme/Md3Styles.xaml."
+                               Style="{StaticResource Md3BodyMedium}"
+                               TextWrapping="Wrap"
+                               MaxWidth="620" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                        <Button Content="Open Workspace"
+                                Style="{StaticResource Md3FilledButton}"
+                                Click="OpenWorkspace_Click"
+                                Margin="0,0,12,0" />
+                        <Button Content="Theme &amp; Appearance"
+                                Style="{StaticResource Md3TonalButton}"
+                                Click="OpenSettings_Click"
+                                Margin="0,0,12,0" />
+                        <Button Content="Toggle Light / Dark"
+                                Style="{StaticResource Md3OutlinedButton}"
+                                Click="ToggleTheme_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Tonal Architecture Quick Reference -->
+            <UniformGrid Columns="3" Margin="0,20,0,0">
+                <Border Style="{StaticResource Md3OutlinedCard}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="Navigation Rail" Style="{StaticResource Md3TitleMedium}" />
+                        <TextBlock Text="Add new destinations in MainWindow.xaml.cs via NavigationService.Register()."
+                                   Style="{StaticResource Md3BodyMedium}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Md3OutlinedCard}" Margin="6,0,6,0">
+                    <StackPanel>
+                        <TextBlock Text="Dynamic Theming" Style="{StaticResource Md3TitleMedium}" />
+                        <TextBlock Text="All surfaces and controls use DynamicResource tokens in Theme/Md3ColorTokens.cs."
+                                   Style="{StaticResource Md3BodyMedium}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Md3OutlinedCard}" Margin="12,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="MD3 Controls" Style="{StaticResource Md3TitleMedium}" />
+                        <TextBlock Text="Pill buttons, FAB, switches, chips, inputs, and cards live in Theme/Md3Styles.xaml."
+                                   Style="{StaticResource Md3BodyMedium}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

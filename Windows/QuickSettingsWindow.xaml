@@ -1,0 +1,521 @@
+<Window x:Class="Win11Md3.Windows.QuickSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows 11 MD3 - Quick Settings"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="392"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        KeyDown="Window_KeyDown"
+        Deactivated="Window_Deactivated">
+
+    <Window.Resources>
+        <Style x:Key="Md3QuickTile" TargetType="Button">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Md3FocusVisual}" />
+        </Style>
+
+        <!-- Seamless half-button inside split Quick Settings tiles -->
+        <Style x:Key="SplitHalfButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Md3FocusVisual}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="Transparent" CornerRadius="14">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#18000000" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#28000000" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Border x:Name="PanelRoot"
+                CornerRadius="28"
+                Background="{DynamicResource Md3ShellSurface}"
+                BorderBrush="{DynamicResource Md3ShellBorder}"
+                BorderThickness="1"
+                Effect="{StaticResource Md3ShellShadow}"
+                ClipToBounds="False">
+            <Grid>
+                <!-- MAIN QUICK SETTINGS VIEW (Tiles + Sliders + Footer) -->
+                <StackPanel x:Name="MainView">
+                    <StackPanel Margin="20,24,20,18">
+                        <!-- 2 Rows x 3 Columns of Real Windows Quick Setting Tiles -->
+                        <UniformGrid x:Name="QuickTilesGrid" Columns="3" Rows="2" HorizontalAlignment="Stretch">
+
+                            <!-- Row 1 Col 1: Wi-Fi (Left = Radio Toggle, Right > = Inline Wi-Fi Networks Sub-Page) -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,0,0,16">
+                                <Border x:Name="WifiTileContainer"
+                                        Width="96" Height="46"
+                                        CornerRadius="16"
+                                        BorderThickness="1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1" />
+                                            <ColumnDefinition Width="34" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="WifiToggleButton"
+                                                Grid.Column="0"
+                                                Style="{StaticResource SplitHalfButton}"
+                                                Click="WifiToggle_Click"
+                                                ToolTip="Toggle Windows Wi-Fi radio On / Off">
+                                            <TextBlock x:Name="WifiTileGlyph"
+                                                       Text="&#xE701;"
+                                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                                       FontSize="16" />
+                                        </Button>
+                                        <Border x:Name="WifiDivider" Grid.Column="1" Opacity="0.18" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SplitHalfButton}"
+                                                Click="WifiSubmenu_Click"
+                                                ToolTip="Manage Wi-Fi connections">
+                                            <TextBlock x:Name="WifiChevron"
+                                                       Text="&#xE00F;"
+                                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                                       FontSize="10" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <TextBlock x:Name="WifiTileLabel"
+                                           Text="Wi-Fi"
+                                           FontFamily="{StaticResource Md3FontFamily}"
+                                           FontSize="12"
+                                           MaxWidth="96"
+                                           TextTrimming="CharacterEllipsis"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Md3OnSurface}"
+                                           Margin="0,7,0,0" />
+                            </StackPanel>
+
+                            <!-- Row 1 Col 2: Bluetooth (Left = Radio Toggle, Right > = Inline Bluetooth Devices Sub-Page) -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,0,0,16">
+                                <Border x:Name="BluetoothTileContainer"
+                                        Width="96" Height="46"
+                                        CornerRadius="16"
+                                        BorderThickness="1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1" />
+                                            <ColumnDefinition Width="34" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="BluetoothToggleButton"
+                                                Grid.Column="0"
+                                                Style="{StaticResource SplitHalfButton}"
+                                                Click="BluetoothToggle_Click"
+                                                ToolTip="Toggle Windows Bluetooth radio On / Off">
+                                            <TextBlock x:Name="BluetoothTileGlyph"
+                                                       Text="&#xE702;"
+                                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                                       FontSize="16" />
+                                        </Button>
+                                        <Border x:Name="BluetoothDivider" Grid.Column="1" Opacity="0.18" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SplitHalfButton}"
+                                                Click="BluetoothSubmenu_Click"
+                                                ToolTip="Manage Bluetooth devices">
+                                            <TextBlock x:Name="BluetoothChevron"
+                                                       Text="&#xE00F;"
+                                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                                       FontSize="10" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <TextBlock x:Name="BluetoothTileLabel"
+                                           Text="Bluetooth"
+                                           FontFamily="{StaticResource Md3FontFamily}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Md3OnSurface}"
+                                           Margin="0,7,0,0" />
+                            </StackPanel>
+
+                            <!-- Row 1 Col 3: Airplane Mode -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,0,0,16">
+                                <Button x:Name="AirplaneTileButton"
+                                        Style="{StaticResource Md3QuickTile}"
+                                        Click="AirplaneTile_Click"
+                                        ToolTip="Shows live Airplane Mode state; opens Windows Airplane Mode settings">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border CornerRadius="16"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="1">
+                                                <TextBlock Text="&#xE709;"
+                                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                                           FontSize="16"
+                                                           Foreground="{TemplateBinding Foreground}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <TextBlock Text="Airplane mode"
+                                           FontFamily="{StaticResource Md3FontFamily}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Md3OnSurface}"
+                                           Margin="0,7,0,0" />
+                            </StackPanel>
+
+                            <!-- Row 2 Col 1: Battery Saver -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,0,0,6">
+                                <Button x:Name="BatterySaverTileButton"
+                                        Style="{StaticResource Md3QuickTile}"
+                                        Click="BatterySaverTile_Click"
+                                        ToolTip="Toggle Windows Battery Saver (on battery) or open Power &amp; Battery Settings">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border CornerRadius="16"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="1">
+                                                <TextBlock Text="&#xEBC0;"
+                                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                                           FontSize="16"
+                                                           Foreground="{TemplateBinding Foreground}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <TextBlock Text="Battery saver"
+                                           FontFamily="{StaticResource Md3FontFamily}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Md3OnSurface}"
+                                           Margin="0,7,0,0" />
+                            </StackPanel>
+
+                            <!-- Row 2 Col 2: Dark Mode -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,0,0,6">
+                                <Button x:Name="DarkModeTileButton"
+                                        Style="{StaticResource Md3QuickTile}"
+                                        Click="DarkModeTile_Click"
+                                        ToolTip="Toggle Windows 11 &amp; MD3 Dark / Light Mode">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border CornerRadius="16"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="1">
+                                                <TextBlock Text="&#xEC46;"
+                                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                                           FontSize="16"
+                                                           Foreground="{TemplateBinding Foreground}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <TextBlock Text="Dark Mode"
+                                           FontFamily="{StaticResource Md3FontFamily}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Md3OnSurface}"
+                                           Margin="0,7,0,0" />
+                            </StackPanel>
+
+                            <!-- Row 2 Col 3: Accessibility (Opens Inline Accessibility Sub-Page) -->
+                            <StackPanel HorizontalAlignment="Center" Margin="0,0,0,6">
+                                <Border x:Name="AccessibilityTileContainer"
+                                        Width="96" Height="46"
+                                        CornerRadius="16"
+                                        Background="{DynamicResource Md3TileRestSurface}"
+                                        BorderBrush="{DynamicResource Md3TileRestBorder}"
+                                        BorderThickness="1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1" />
+                                            <ColumnDefinition Width="34" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                Style="{StaticResource SplitHalfButton}"
+                                                Click="AccessibilitySubmenu_Click"
+                                                ToolTip="Open Accessibility quick controls">
+                                            <TextBlock Text="&#xE776;"
+                                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                                       FontSize="16"
+                                                       Foreground="{DynamicResource Md3OnSurface}" />
+                                        </Button>
+                                        <Border Grid.Column="1" Background="{DynamicResource Md3OnSurface}" Opacity="0.14" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SplitHalfButton}"
+                                                Click="AccessibilitySubmenu_Click"
+                                                ToolTip="Open Accessibility quick controls">
+                                            <TextBlock Text="&#xE00F;"
+                                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                                       FontSize="10"
+                                                       Foreground="{DynamicResource Md3OnSurface}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="Accessibility"
+                                           FontFamily="{StaticResource Md3FontFamily}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Md3OnSurface}"
+                                           Margin="0,7,0,0" />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <!-- Sliders: Real Core Audio Volume + Real WMI/DDC Brightness -->
+                        <StackPanel Margin="4,22,4,0">
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="28" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0"
+                                        Width="28" Height="28"
+                                        Style="{StaticResource Md3IconButton}"
+                                        Click="MuteButton_Click"
+                                        ToolTip="Mute / Unmute Windows Audio">
+                                    <TextBlock x:Name="VolumeIcon"
+                                               Text="&#xE995;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource Md3OnSurface}" />
+                                </Button>
+                                <Slider x:Name="VolumeSlider"
+                                        Grid.Column="1"
+                                        Minimum="0"
+                                        Maximum="100"
+                                        Margin="6,0"
+                                        Style="{StaticResource Md3Slider}"
+                                        ValueChanged="VolumeSlider_ValueChanged"
+                                        AutomationProperties.Name="Master Volume" />
+                                <Button Grid.Column="2"
+                                        Width="26" Height="26"
+                                        Style="{StaticResource Md3IconButton}"
+                                        Click="AudioSubmenu_Click"
+                                        ToolTip="Select sound output device">
+                                    <TextBlock Text="&#xE00F;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource Md3OnSurfaceVariant}" />
+                                </Button>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="28" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0"
+                                        Width="28" Height="28"
+                                        Style="{StaticResource Md3IconButton}"
+                                        Click="DisplaySettingsButton_Click"
+                                        ToolTip="Open Windows Display Settings">
+                                    <TextBlock Text="&#xE706;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource Md3OnSurface}" />
+                                </Button>
+                                <Slider x:Name="BrightnessSlider"
+                                        Grid.Column="1"
+                                        Minimum="0"
+                                        Maximum="100"
+                                        Margin="6,0"
+                                        Style="{StaticResource Md3Slider}"
+                                        ValueChanged="BrightnessSlider_ValueChanged"
+                                        AutomationProperties.Name="Display Brightness" />
+                                <Button x:Name="BrightnessFallbackButton"
+                                        Grid.Column="1"
+                                        Visibility="Collapsed"
+                                        Style="{StaticResource Md3ChipButton}"
+                                        HorizontalAlignment="Stretch"
+                                        Margin="6,0"
+                                        Click="DisplaySettingsButton_Click"
+                                        Content="Display brightness via Windows Settings" />
+                                <Button Grid.Column="2"
+                                        Width="26" Height="26"
+                                        Style="{StaticResource Md3IconButton}"
+                                        Click="DisplaySettingsButton_Click"
+                                        ToolTip="Open Windows Display Settings">
+                                    <TextBlock Text="&#xE00F;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource Md3OnSurfaceVariant}" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Main Footer -->
+                    <Border Height="48"
+                            BorderBrush="{DynamicResource Md3ShellBorder}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,28,28"
+                            Padding="14,0,10,0">
+                        <Grid VerticalAlignment="Center">
+                            <Button HorizontalAlignment="Left"
+                                    Style="{StaticResource Md3SubtleTileButton}"
+                                    Padding="6,4"
+                                    Click="BatterySettings_Click"
+                                    ToolTip="Open Windows Power &amp; Battery Settings">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="FooterBatteryIcon"
+                                               Text="&#xEBA9;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource Md3OnSurface}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="FooterBatteryText"
+                                               Text="AC Power"
+                                               FontFamily="{StaticResource Md3FontFamily}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource Md3OnSurface}"
+                                               Margin="8,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="PaletteQuickChip"
+                                        Style="{StaticResource Md3ChipButton}"
+                                        Height="26"
+                                        Margin="0,0,6,0"
+                                        Click="DynamicColorChip_Click"
+                                        ToolTip="Switch between Dynamic Wallpaper (Material You) and Figma Purple preset">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE790;"
+                                                   FontFamily="{StaticResource Md3IconFontFamily}"
+                                                   FontSize="11"
+                                                   Margin="0,0,5,0"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Md3Primary}" />
+                                        <TextBlock x:Name="PaletteQuickLabel" Text="Dynamic" FontSize="11.5" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource Md3IconButton}"
+                                        Width="34" Height="34"
+                                        Click="ThemeStudioButton_Click"
+                                        ToolTip="Open Theme Studio &amp; Live Wallpaper Colors">
+                                    <TextBlock Text="&#xE70F;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="14"
+                                               Foreground="{DynamicResource Md3OnSurface}" />
+                                </Button>
+                                <Button Style="{StaticResource Md3IconButton}"
+                                        Width="34" Height="34"
+                                        Click="SettingsButton_Click"
+                                        ToolTip="Open Windows Settings">
+                                    <TextBlock Text="&#xE713;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="15"
+                                               Foreground="{DynamicResource Md3OnSurface}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- INLINE SUB-PAGE VIEW (Wi-Fi / Bluetooth / Accessibility / Sound Output) -->
+                <Grid x:Name="SubPageView" Visibility="Collapsed" MinHeight="386">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="54" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="48" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Sub-Page Header: Back Arrow + Title + Optional Live Radio Switch -->
+                    <Border Grid.Row="0"
+                            BorderBrush="{DynamicResource Md3ShellBorder}"
+                            BorderThickness="0,0,0,1"
+                            Padding="10,0,16,0">
+                        <Grid VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource Md3IconButton}"
+                                        Width="34" Height="34"
+                                        Click="SubPageBack_Click"
+                                        ToolTip="Back to Quick Settings">
+                                    <TextBlock Text="&#xE72B;"
+                                               FontFamily="{StaticResource Md3IconFontFamily}"
+                                               FontSize="14" />
+                                </Button>
+                                <TextBlock x:Name="SubPageTitle"
+                                           Text="Wi-Fi"
+                                           Style="{StaticResource Md3TitleMedium}"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0,0,0" />
+                            </StackPanel>
+
+                            <CheckBox x:Name="SubPageRadioSwitch"
+                                      HorizontalAlignment="Right"
+                                      Style="{StaticResource Md3Switch}"
+                                      Visibility="Collapsed"
+                                      Click="SubPageRadioSwitch_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Sub-Page Scrollable List -->
+                    <ScrollViewer Grid.Row="1" MaxHeight="284" VerticalScrollBarVisibility="Auto" Padding="14,10">
+                        <StackPanel x:Name="SubPageItemsPanel" />
+                    </ScrollViewer>
+
+                    <!-- Sub-Page Footer: Refresh + More Windows Settings -->
+                    <Border Grid.Row="2"
+                            BorderBrush="{DynamicResource Md3ShellBorder}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,28,28"
+                            Padding="14,0">
+                        <Grid VerticalAlignment="Center">
+                            <Button x:Name="SubPageMoreSettingsButton"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource Md3SubtleTileButton}"
+                                    Padding="8,5"
+                                    Click="SubPageMoreSettings_Click">
+                                <TextBlock x:Name="SubPageMoreSettingsText"
+                                           Text="More Wi-Fi settings"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource Md3Primary}"
+                                           FontWeight="Medium" />
+                            </Button>
+
+                            <Button x:Name="SubPageRefreshButton"
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource Md3IconButton}"
+                                    Width="32" Height="32"
+                                    Click="SubPageRefresh_Click"
+                                    ToolTip="Refresh list">
+                                <TextBlock Text="&#xE72C;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="13" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

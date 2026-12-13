@@ -1,0 +1,59 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!--
+        Typography Tokens (derived from Figma node 239:6514).
+        Primary typeface in Figma is Google Sans Flex; if not installed locally
+        (proprietary Google typeface), WPF cleanly falls back to Segoe UI Variable.
+        System icons use Windows 11's native Segoe Fluent Icons font, matching Figma.
+    -->
+    <FontFamily x:Key="Md3FontFamily">Google Sans Flex, Segoe UI Variable Text, Segoe UI, Arial</FontFamily>
+    <FontFamily x:Key="Md3DisplayFontFamily">Google Sans Flex, Segoe UI Variable Display, Segoe UI, Arial</FontFamily>
+    <FontFamily x:Key="Md3IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- Corner Radius Tokens extracted from Figma frames -->
+    <CornerRadius x:Key="Md3RadiusShell">28</CornerRadius>       <!-- Start Menu, Quick Settings, Explorer, Onboarding -->
+    <CornerRadius x:Key="Md3RadiusCalendar">24</CornerRadius>    <!-- Calendar / Notification Center -->
+    <CornerRadius x:Key="Md3RadiusPill">20</CornerRadius>        <!-- Floating Taskbar clusters, Search box, Buttons -->
+    <CornerRadius x:Key="Md3RadiusTile">16</CornerRadius>        <!-- Quick Settings tiles, Breadcrumb pill -->
+    <CornerRadius x:Key="Md3RadiusCard">14</CornerRadius>        <!-- Quick Access cards, inner tiles -->
+    <CornerRadius x:Key="Md3RadiusTab">12</CornerRadius>         <!-- Explorer active tab, app tile hover -->
+    <CornerRadius x:Key="Md3RadiusChip">11</CornerRadius>        <!-- "All apps >" / "More >" pill buttons -->
+
+    <!-- Layout & Sizing Tokens extracted from Figma 1920x1080 baseline -->
+    <sys:Double x:Key="Md3TaskbarPillHeight">40</sys:Double>
+    <sys:Double x:Key="Md3TaskbarEdgeInsetLeft">12</sys:Double>
+    <sys:Double x:Key="Md3TaskbarEdgeInsetRight">16</sys:Double>
+    <sys:Double x:Key="Md3TaskbarBottomMargin">8</sys:Double>
+    <sys:Double x:Key="Md3TaskbarIconSlot">40</sys:Double>
+    <sys:Double x:Key="Md3TaskbarGlyphSize">24</sys:Double>
+    <sys:Double x:Key="Md3StartMenuWidth">642</sys:Double>
+    <sys:Double x:Key="Md3StartMenuHeight">726</sys:Double>
+    <sys:Double x:Key="Md3QuickSettingsWidth">360</sys:Double>
+    <sys:Double x:Key="Md3QuickSettingsHeight">410</sys:Double>
+    <sys:Double x:Key="Md3CalendarWidth">336</sys:Double>
+
+    <!-- Elevation Shadows -->
+    <DropShadowEffect x:Key="Md3TaskbarShadow"
+                      BlurRadius="20"
+                      ShadowDepth="4"
+                      Direction="270"
+                      Opacity="0.22"
+                      Color="#1E142E" />
+
+    <DropShadowEffect x:Key="Md3ShellShadow"
+                      BlurRadius="36"
+                      ShadowDepth="10"
+                      Direction="270"
+                      Opacity="0.28"
+                      Color="#140D20" />
+
+    <DropShadowEffect x:Key="Md3WindowShadow"
+                      BlurRadius="28"
+                      ShadowDepth="8"
+                      Direction="270"
+                      Opacity="0.24"
+                      Color="#1A1028" />
+
+</ResourceDictionary>

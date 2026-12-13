@@ -1,0 +1,188 @@
+<Window x:Class="Win11Md3.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows 11 MD3 — Theme Studio &amp; Settings"
+        Width="780"
+        Height="640"
+        MinWidth="660"
+        MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Md3Surface}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,24,28,28">
+            <TextBlock Text="Windows 11 MD3 — Theme Studio &amp; Settings"
+                       Style="{StaticResource Md3HeadlineSmall}"
+                       Margin="0,0,0,4" />
+            <TextBlock Text="Live Material You theming, floating taskbar behavior, and safe recovery controls."
+                       Style="{StaticResource Md3BodyMedium}"
+                       Margin="0,0,0,20" />
+
+            <!-- Card 1: Dynamic Material You & Mode -->
+            <Border CornerRadius="20"
+                    Background="{DynamicResource Md3SurfaceContainerLow}"
+                    BorderBrush="{DynamicResource Md3OutlineVariant}"
+                    BorderThickness="1"
+                    Padding="20"
+                    Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Appearance &amp; Dynamic Material You"
+                               Style="{StaticResource Md3TitleMedium}"
+                               Margin="0,0,0,12" />
+
+                    <!-- Mode buttons -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Button x:Name="LightBtn" Style="{StaticResource Md3TonalButton}" Content="Light Mode" Margin="0,0,8,0" Click="LightBtn_Click" />
+                        <Button x:Name="DarkBtn" Style="{StaticResource Md3OutlinedButton}" Content="Dark Mode" Margin="0,0,8,0" Click="DarkBtn_Click" />
+                        <Button x:Name="SystemBtn" Style="{StaticResource Md3OutlinedButton}" Content="Follow Windows" Click="SystemBtn_Click" />
+                    </StackPanel>
+
+                    <!-- Color Source buttons -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Button x:Name="DynamicBtn" Style="{StaticResource Md3TonalButton}" Content="Dynamic Wallpaper (HCT)" Margin="0,0,8,0" Click="DynamicBtn_Click" />
+                        <Button x:Name="FigmaBtn" Style="{StaticResource Md3OutlinedButton}" Content="Lock Figma Purple Preset" Margin="0,0,8,0" Click="FigmaBtn_Click" />
+                        <Button Style="{StaticResource Md3OutlinedButton}" Content="Rescan Wallpaper" Click="RescanWallpaper_Click" />
+                    </StackPanel>
+
+                    <!-- Live Wallpaper Inspector -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0"
+                                Height="102"
+                                CornerRadius="14"
+                                Background="{DynamicResource Md3SurfaceContainerHigh}"
+                                BorderBrush="{DynamicResource Md3OutlineVariant}"
+                                BorderThickness="1"
+                                ClipToBounds="True">
+                            <Image x:Name="WallpaperThumb" Stretch="UniformToFill" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="WallpaperPathText"
+                                       Text="Wallpaper path"
+                                       Style="{StaticResource Md3BodySmall}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="PaletteSummaryText"
+                                       Text="Active seed"
+                                       Style="{StaticResource Md3Caption}"
+                                       Margin="0,4,0,10" />
+
+                            <!-- Candidate extracted seeds from wallpaper -->
+                            <StackPanel x:Name="CandidateSeedsPanel" Orientation="Horizontal" Margin="0,0,0,10" />
+
+                            <!-- Generated MD3 Tonal Role Preview -->
+                            <UniformGrid Columns="6" Height="26">
+                                <Border CornerRadius="6" Margin="0,0,4,0" Background="{DynamicResource Md3Primary}" ToolTip="Primary" />
+                                <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3PrimaryContainer}" ToolTip="Primary Container" />
+                                <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3Secondary}" ToolTip="Secondary" />
+                                <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3Tertiary}" ToolTip="Tertiary" />
+                                <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3SurfaceContainerHigh}" BorderBrush="{DynamicResource Md3OutlineVariant}" BorderThickness="1" ToolTip="Surface Container High" />
+                                <Border CornerRadius="6" Margin="4,0,0,0" Background="{DynamicResource Md3InverseSurface}" ToolTip="Inverse Surface" />
+                            </UniformGrid>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 2: Shell Behavior & Accessibility -->
+            <Border CornerRadius="20"
+                    Background="{DynamicResource Md3SurfaceContainerLow}"
+                    BorderBrush="{DynamicResource Md3OutlineVariant}"
+                    BorderThickness="1"
+                    Padding="20"
+                    Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Shell Behavior &amp; Multi-Monitor"
+                               Style="{StaticResource Md3TitleMedium}"
+                               Margin="0,0,0,12" />
+
+                    <CheckBox x:Name="ShowOnAllMonitorsCheck"
+                              Style="{StaticResource Md3Switch}"
+                              Content="Show floating taskbar on all connected displays"
+                              Margin="0,0,0,12"
+                              Click="ShowOnAllMonitors_Click" />
+
+                    <CheckBox x:Name="HideNativeTaskbarCheck"
+                              Style="{StaticResource Md3Switch}"
+                              Content="Hide normal Windows taskbar while active (reappears automatically on exit)"
+                              Margin="0,0,0,12"
+                              Click="HideNativeTaskbar_Click" />
+
+                    <CheckBox x:Name="AutoHideFullscreenCheck"
+                              Style="{StaticResource Md3Switch}"
+                              Content="Auto-hide floating taskbar when a fullscreen app or game is active"
+                              Margin="0,0,0,12"
+                              Click="BehaviorCheck_Click" />
+
+                    <CheckBox x:Name="ReducedMotionCheck"
+                              Style="{StaticResource Md3Switch}"
+                              Content="Reduced motion (disable panel animations)"
+                              Margin="0,0,0,12"
+                              Click="BehaviorCheck_Click" />
+
+                    <CheckBox x:Name="LaunchAtSignInCheck"
+                              Style="{StaticResource Md3Switch}"
+                              Content="Launch Windows 11 MD3 automatically at Windows sign-in (HKCU user-mode Run key)"
+                              Margin="0,0,0,14"
+                              Click="LaunchAtSignIn_Click" />
+
+                    <Border CornerRadius="14"
+                            Background="{DynamicResource Md3SurfaceContainerHigh}"
+                            Padding="14">
+                        <Grid>
+                            <StackPanel Margin="0,0,160,0">
+                                <TextBlock Text="Native Windows Taskbar Behavior" Style="{StaticResource Md3TitleSmall}" />
+                                <TextBlock Text="Windows 11 MD3 hides the normal Windows taskbar while active using standard user-mode ShowWindow calls (no Explorer patching) and restores it automatically when you exit or restore defaults."
+                                           Style="{StaticResource Md3Caption}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource Md3TonalButton}"
+                                    Content="Taskbar Settings"
+                                    Click="OpenTaskbarSettings_Click" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 3: Recovery & Safe Exit -->
+            <Border CornerRadius="20"
+                    Background="{DynamicResource Md3SurfaceContainerLow}"
+                    BorderBrush="{DynamicResource Md3OutlineVariant}"
+                    BorderThickness="1"
+                    Padding="20">
+                <StackPanel>
+                    <TextBlock Text="Recovery &amp; Reversibility"
+                               Style="{StaticResource Md3TitleMedium}"
+                               Margin="0,0,0,6" />
+                    <TextBlock Text="Restore Windows Defaults clears startup registration and resets your pins &amp; theme settings, then exits cleanly to stock Windows 11."
+                               Style="{StaticResource Md3Caption}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,14" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource Md3TonalButton}"
+                                Content="Open Onboarding Preview"
+                                Margin="0,0,10,0"
+                                Click="OpenOnboarding_Click" />
+                        <Button Style="{StaticResource Md3OutlinedButton}"
+                                Content="Restore Windows Defaults"
+                                Margin="0,0,10,0"
+                                Click="RestoreDefaults_Click" />
+                        <Button Style="{StaticResource Md3FilledButton}"
+                                Content="Exit Windows 11 MD3"
+                                Click="ExitApp_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

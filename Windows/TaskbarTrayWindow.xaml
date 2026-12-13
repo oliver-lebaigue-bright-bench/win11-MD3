@@ -1,0 +1,108 @@
+<Window x:Class="Win11Md3.Windows.TaskbarTrayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows 11 MD3 - System Tray Pill"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Grid x:Name="TrayRoot" Margin="14">
+        <Border Height="40"
+                CornerRadius="20"
+                Background="{DynamicResource Md3TaskbarSurface}"
+                BorderBrush="{DynamicResource Md3ShellBorder}"
+                BorderThickness="0.8"
+                Effect="{StaticResource Md3TaskbarShadow}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Overflow Chevron (32x40 matching Figma I239:6516;14:163) -->
+                <Button x:Name="OverflowButton"
+                        Width="34"
+                        Height="40"
+                        Click="OverflowButton_Click"
+                        Style="{StaticResource Md3IconButton}"
+                        AutomationProperties.Name="Windows 11 MD3 Options"
+                        ToolTip="Windows 11 MD3 menu &amp; recovery">
+                    <TextBlock x:Name="OverflowChevron"
+                               Text="&#xE70E;"
+                               FontFamily="{StaticResource Md3IconFontFamily}"
+                               FontSize="11"
+                               Foreground="{DynamicResource Md3OnSurface}"
+                               RenderTransformOrigin="0.5,0.5">
+                        <TextBlock.RenderTransform>
+                            <RotateTransform x:Name="OverflowRotate" Angle="0" />
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                </Button>
+
+                <!-- Quick Settings Cluster (Wi-Fi, Speaker, Battery matching Figma I239:6516;14:165) -->
+                <Button x:Name="QuickSettingsButton"
+                        Height="40"
+                        Padding="8,0"
+                        Click="QuickSettingsButton_Click"
+                        Style="{StaticResource Md3SubtleTileButton}"
+                        AutomationProperties.Name="Quick Settings"
+                        ToolTip="Open Quick Settings">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="WifiGlyph"
+                                   Text="&#xE701;"
+                                   FontFamily="{StaticResource Md3IconFontFamily}"
+                                   FontSize="15"
+                                   Margin="2,0,6,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock x:Name="VolumeGlyph"
+                                   Text="&#xE995;"
+                                   FontFamily="{StaticResource Md3IconFontFamily}"
+                                   FontSize="15"
+                                   Margin="0,0,6,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock x:Name="BatteryGlyph"
+                                   Text="&#xEBA9;"
+                                   FontFamily="{StaticResource Md3IconFontFamily}"
+                                   FontSize="15"
+                                   Margin="0,0,2,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Md3OnSurface}" />
+                    </StackPanel>
+                </Button>
+
+                <!-- Clock & Date (matching Figma I239:6516;14:174) -->
+                <Button x:Name="ClockButton"
+                        Height="40"
+                        MinWidth="82"
+                        Padding="8,0,18,0"
+                        Click="ClockButton_Click"
+                        Style="{StaticResource Md3SubtleTileButton}"
+                        AutomationProperties.Name="Clock, Calendar and Notifications"
+                        ToolTip="Open Calendar &amp; Notifications">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <TextBlock x:Name="TimeText"
+                                   Text="12:00 PM"
+                                   FontFamily="{StaticResource Md3FontFamily}"
+                                   FontSize="11.5"
+                                   FontWeight="Medium"
+                                   TextAlignment="Right"
+                                   LineHeight="14"
+                                   LineStackingStrategy="BlockLineHeight"
+                                   Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock x:Name="DateText"
+                                   Text="12/13/2026"
+                                   FontFamily="{StaticResource Md3FontFamily}"
+                                   FontSize="11"
+                                   TextAlignment="Right"
+                                   LineHeight="14"
+                                   LineStackingStrategy="BlockLineHeight"
+                                   Foreground="{DynamicResource Md3OnSurfaceVariant}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

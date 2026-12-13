@@ -1,0 +1,18 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35527.113
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win11Md3", "Win11Md3.csproj", "{A8F5E3B2-6C4D-4E91-9B1A-2D7F0E8C4A15}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A8F5E3B2-6C4D-4E91-9B1A-2D7F0E8C4A15}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A8F5E3B2-6C4D-4E91-9B1A-2D7F0E8C4A15}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A8F5E3B2-6C4D-4E91-9B1A-2D7F0E8C4A15}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A8F5E3B2-6C4D-4E91-9B1A-2D7F0E8C4A15}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

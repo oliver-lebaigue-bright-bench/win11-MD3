@@ -1,0 +1,167 @@
+<Window x:Class="Win11Md3.Windows.TaskbarDockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows 11 MD3 - Floating Dock"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Grid x:Name="DockRoot" Margin="14">
+        <Border x:Name="DockPill"
+                Height="40"
+                CornerRadius="20"
+                Padding="0"
+                Background="{DynamicResource Md3TaskbarDockSurface}"
+                BorderBrush="{DynamicResource Md3ShellBorder}"
+                BorderThickness="0.8"
+                Effect="{StaticResource Md3TaskbarShadow}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Start Button (40x40 circular PrimaryContainer pill with playful bounce & wiggle) -->
+                <Button x:Name="StartButton"
+                        Width="40"
+                        Height="40"
+                        Click="StartButton_Click"
+                        Cursor="Hand"
+                        FocusVisualStyle="{StaticResource Md3FocusVisual}"
+                        AutomationProperties.Name="Start Menu"
+                        ToolTip="Start">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="StartCircle"
+                                    CornerRadius="20"
+                                    Background="{DynamicResource Md3PrimaryContainer}"
+                                    RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="StartScale" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="StartShift" Y="0" />
+                                    </TransformGroup>
+                                </Border.RenderTransform>
+                                <Grid>
+                                    <Border x:Name="Hover" CornerRadius="20" Background="Transparent" />
+                                    <!-- Crisp 4-pane Windows MD3 grid mark -->
+                                    <UniformGrid x:Name="StartMark" Rows="2" Columns="2" Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border CornerRadius="2.5" Margin="1" Background="{DynamicResource Md3Primary}" />
+                                        <Border CornerRadius="2.5" Margin="1" Background="{DynamicResource Md3Primary}" />
+                                        <Border CornerRadius="2.5" Margin="1" Background="{DynamicResource Md3Primary}" />
+                                        <Border CornerRadius="2.5" Margin="1" Background="{DynamicResource Md3Primary}" />
+                                    </UniformGrid>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource Md3StateHover}" />
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="StartScale" Storyboard.TargetProperty="ScaleX" To="1.12" Duration="0:0:0.22">
+                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.55" /></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="StartScale" Storyboard.TargetProperty="ScaleY" To="1.12" Duration="0:0:0.22">
+                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.55" /></DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="StartShift" Storyboard.TargetProperty="Y" To="-2" Duration="0:0:0.20" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="StartScale" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.18" />
+                                                <DoubleAnimation Storyboard.TargetName="StartScale" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.18" />
+                                                <DoubleAnimation Storyboard.TargetName="StartShift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource Md3StatePressed}" />
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="StartScale" Storyboard.TargetProperty="ScaleX" To="0.88" Duration="0:0:0.08" />
+                                                <DoubleAnimation Storyboard.TargetName="StartScale" Storyboard.TargetProperty="ScaleY" To="0.88" Duration="0:0:0.08" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <!-- Search Button -->
+                <Button Style="{StaticResource Md3IconButton}"
+                        Margin="4,0,0,0"
+                        Click="SearchButton_Click"
+                        AutomationProperties.Name="Search installed apps"
+                        ToolTip="Search">
+                    <TextBlock Text="&#xE721;"
+                               FontFamily="{StaticResource Md3IconFontFamily}"
+                               FontSize="17"
+                               Foreground="{DynamicResource Md3OnSurface}" />
+                </Button>
+
+                <!-- Task View / Window Switcher Button (dual overlapping squares matching Figma I239:6516;634:6381) -->
+                <Button Style="{StaticResource Md3IconButton}"
+                        Margin="4,0,0,0"
+                        Click="TaskViewButton_Click"
+                        AutomationProperties.Name="Task View and Virtual Desktops"
+                        ToolTip="Task Switcher &amp; Virtual Desktops">
+                    <Grid Width="20" Height="18">
+                        <Border Width="13" Height="11"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Bottom"
+                                CornerRadius="2"
+                                Background="{DynamicResource Md3OnSurfaceVariant}"
+                                Opacity="0.72" />
+                        <Border Width="13" Height="11"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                CornerRadius="2"
+                                Background="{DynamicResource Md3SurfaceContainerLowest}"
+                                BorderBrush="{DynamicResource Md3Outline}"
+                                BorderThickness="1" />
+                    </Grid>
+                </Button>
+
+                <!-- Optional MD3 File Manager Button -->
+                <Button x:Name="ExplorerButton"
+                        Style="{StaticResource Md3IconButton}"
+                        Margin="4,0,0,0"
+                        Click="ExplorerButton_Click"
+                        AutomationProperties.Name="MD3 File Manager"
+                        ToolTip="MD3 File Manager (right-click for Windows Explorer)">
+                    <Grid Width="22" Height="20">
+                        <Border Width="10" Height="5"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                CornerRadius="2,2,0,0"
+                                Background="#E8A938" />
+                        <Border Width="21" Height="15"
+                                VerticalAlignment="Bottom"
+                                CornerRadius="3"
+                                Background="#FFC94D" />
+                        <Border Width="10" Height="3.5"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                Margin="0,0,0,2"
+                                CornerRadius="1.5"
+                                Background="{DynamicResource Md3Primary}" />
+                    </Grid>
+                </Button>
+
+                <!-- Dynamic Pinned & Running Windows Apps -->
+                <StackPanel x:Name="AppSlotsPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

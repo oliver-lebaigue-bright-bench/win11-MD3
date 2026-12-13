@@ -1,0 +1,176 @@
+<Window x:Class="Win11Md3.Windows.CalendarNotificationsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows 11 MD3 - Calendar &amp; Notifications"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="368"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        KeyDown="Window_KeyDown"
+        Deactivated="Window_Deactivated">
+
+    <StackPanel x:Name="PanelStack" Margin="16">
+        <!-- Notifications Card (Separate rounded card above Calendar) -->
+        <Border x:Name="NotificationsCard"
+                CornerRadius="24"
+                Background="{DynamicResource Md3ShellSurface}"
+                BorderBrush="{DynamicResource Md3ShellBorder}"
+                BorderThickness="1"
+                Effect="{StaticResource Md3ShellShadow}"
+                Margin="0,0,0,10"
+                Padding="16,14">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <TextBlock Text="Notifications"
+                               Style="{StaticResource Md3TitleSmall}"
+                               VerticalAlignment="Center" />
+                    <Button HorizontalAlignment="Right"
+                            Style="{StaticResource Md3ChipButton}"
+                            Click="OpenWindowsNotifications_Click"
+                            ToolTip="Opens native Windows Notification Center (Win+N)">
+                        <TextBlock Text="Windows Center" FontSize="11.5" />
+                    </Button>
+                </Grid>
+                <StackPanel x:Name="NotificationsListPanel" />
+            </StackPanel>
+        </Border>
+
+        <!-- Calendar Panel (Exact Figma 239:6712 proportions: 336px wide, 24px radius) -->
+        <Border x:Name="CalendarCard"
+                CornerRadius="24"
+                Background="{DynamicResource Md3ShellSurface}"
+                BorderBrush="{DynamicResource Md3ShellBorder}"
+                BorderThickness="1"
+                Effect="{StaticResource Md3ShellShadow}">
+            <StackPanel>
+                <!-- Full Date Header (Height 48) -->
+                <Border Height="48"
+                        BorderBrush="{DynamicResource Md3ShellBorder}"
+                        BorderThickness="0,0,0,1"
+                        Padding="16,0">
+                    <Grid VerticalAlignment="Center">
+                        <TextBlock x:Name="FullDateHeader"
+                                   Text="Sunday, December 13"
+                                   FontFamily="{StaticResource Md3FontFamily}"
+                                   FontSize="14"
+                                   Foreground="{DynamicResource Md3OnSurface}"
+                                   VerticalAlignment="Center" />
+                        <Button HorizontalAlignment="Right"
+                                Style="{StaticResource Md3ChipButton}"
+                                Width="28" Height="24" Padding="0"
+                                Click="TodayButton_Click"
+                                ToolTip="Jump to today">
+                            <TextBlock Text="&#xE015;"
+                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                       FontSize="10"
+                                       Foreground="{DynamicResource Md3OnSurface}" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Month Header + Day Grid -->
+                <StackPanel Margin="12,10,12,12">
+                    <Grid Margin="6,0,4,6">
+                        <TextBlock x:Name="MonthYearHeader"
+                                   Text="December 2026"
+                                   Style="{StaticResource Md3TitleSmall}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource Md3IconButton}"
+                                    Width="32" Height="32"
+                                    Click="PrevMonth_Click"
+                                    ToolTip="Previous month">
+                                <TextBlock Text="&#xEDDB;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="9"
+                                           Foreground="{DynamicResource Md3OnSurfaceVariant}" />
+                            </Button>
+                            <Button Style="{StaticResource Md3IconButton}"
+                                    Width="32" Height="32"
+                                    Click="NextMonth_Click"
+                                    ToolTip="Next month">
+                                <TextBlock Text="&#xEDDC;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="9"
+                                           Foreground="{DynamicResource Md3OnSurfaceVariant}" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Days of Week -->
+                    <UniformGrid Columns="7" Margin="0,2,0,4">
+                        <TextBlock Text="Su" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock Text="Mo" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock Text="Tu" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock Text="We" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock Text="Th" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock Text="Fr" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                        <TextBlock Text="Sa" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Md3OnSurface}" />
+                    </UniformGrid>
+
+                    <!-- 6x7 Date Cells -->
+                    <UniformGrid x:Name="CalendarDaysGrid" Columns="7" Rows="6" />
+                </StackPanel>
+
+                <!-- Focus Timer Footer (Matches Figma I239:6712;649:12620) -->
+                <Border Height="52"
+                        BorderBrush="{DynamicResource Md3ShellBorder}"
+                        BorderThickness="0,1,0,0"
+                        CornerRadius="0,0,24,24"
+                        Padding="14,0">
+                    <Grid VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource Md3ChipButton}"
+                                    Width="28" Height="28" Padding="0"
+                                    Click="DecreaseFocus_Click"
+                                    ToolTip="Decrease focus duration">
+                                <TextBlock Text="&#xE738;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="11" />
+                            </Button>
+                            <TextBlock x:Name="FocusDurationText"
+                                       Text="30 mins"
+                                       FontFamily="{StaticResource Md3FontFamily}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Md3OnSurface}"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0" />
+                            <Button Style="{StaticResource Md3ChipButton}"
+                                    Width="28" Height="28" Padding="0"
+                                    Click="IncreaseFocus_Click"
+                                    ToolTip="Increase focus duration">
+                                <TextBlock Text="&#xE710;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="11" />
+                            </Button>
+                        </StackPanel>
+
+                        <Button x:Name="FocusStartButton"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource Md3ChipButton}"
+                                Height="30"
+                                Padding="12,0"
+                                Click="FocusStart_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="FocusButtonIcon"
+                                           Text="&#xE768;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="10"
+                                           Margin="0,0,6,0"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="FocusButtonText" Text="Focus" FontWeight="Medium" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</Window>
