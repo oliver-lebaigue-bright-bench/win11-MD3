@@ -46,7 +46,7 @@ $wsh = New-Object -ComObject WScript.Shell
 $lnk = $wsh.CreateShortcut($shortcutPath)
 $lnk.TargetPath = $exePath
 $lnk.WorkingDirectory = $appDir
-$lnk.Description = "Windows 11 MD3 — Material You Desktop Companion"
+$lnk.Description = "Windows 11 MD3 - Material You Desktop Companion"
 $lnk.Save()
 
 # Read semantic version directly from Win11Md3.csproj (single source of truth)
@@ -54,7 +54,7 @@ $lnk.Save()
 $appVersion = ($csprojXml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1)
 if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.0.0" }
 
-# Register per-user Add/Remove Programs entry (HKCU only — no admin rights)
+# Register per-user Add/Remove Programs entry (HKCU only - no admin rights)
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Windows11MD3"
 New-Item -Path $uninstallKey -Force | Out-Null
 Set-ItemProperty -Path $uninstallKey -Name "DisplayName" -Value "Windows 11 MD3"

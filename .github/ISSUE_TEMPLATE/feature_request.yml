@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a new Material Design 3 feature, customization, or widget
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Feature description
+      description: Describe what you'd like to see added or improved.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why would this be useful?
+      description: Share your workflow or design inspiration.
+    validations:
+      required: false

@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a visual, layout, multi-monitor, or shell integration issue in Windows 11 MD3
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly, including what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Settings -> Taskbar Layout
+        2. Set position to Left
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: e.g. v1.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Display & Windows environment
+      description: Windows 11 build, number of monitors, resolutions/DPI scaling, and taskbar position.
+      placeholder: |
+        - Windows 11 24H2
+        - Monitor 1: 1920x1200 @ 125%
+        - Monitor 2: 1920x1080 @ 100%
+        - Taskbar Position: Top / Bottom / Left / Right
+    validations:
+      required: false

@@ -13,7 +13,13 @@
     <AssemblyName>Win11Md3</AssemblyName>
     <ApplicationTitle>Windows 11 MD3</ApplicationTitle>
     <Product>Windows 11 MD3</Product>
+    <Authors>Oliver Lebaigue</Authors>
     <Company>Windows 11 MD3 Project</Company>
+    <Description>A safe, user-mode Windows 11 desktop companion crafted with Material Design 3, Material 3 Expressive shapes, customizable floating taskbars, and live Material You wallpaper theming.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/oliver-lebaigue-bright-bench/win11-MD3</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oliver-lebaigue-bright-bench/win11-MD3</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <Version>1.2.0</Version>
     <AssemblyVersion>1.2.0.0</AssemblyVersion>
     <FileVersion>1.2.0.0</FileVersion>
