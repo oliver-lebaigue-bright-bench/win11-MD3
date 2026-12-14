@@ -21,7 +21,7 @@
                 BorderBrush="{DynamicResource Md3ShellBorder}"
                 BorderThickness="0.8"
                 Effect="{StaticResource Md3TaskbarShadow}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel x:Name="DockItemsPanel" Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Start Button (40x40 circular PrimaryContainer pill with playful bounce & wiggle) -->
                 <Button x:Name="StartButton"
                         Width="40"
@@ -97,7 +97,8 @@
                 </Button>
 
                 <!-- Search Button -->
-                <Button Style="{StaticResource Md3IconButton}"
+                <Button x:Name="SearchButton"
+                        Style="{StaticResource Md3IconButton}"
                         Margin="4,0,0,0"
                         Click="SearchButton_Click"
                         AutomationProperties.Name="Search installed apps"
@@ -109,7 +110,8 @@
                 </Button>
 
                 <!-- Task View / Window Switcher Button (dual overlapping squares matching Figma I239:6516;634:6381) -->
-                <Button Style="{StaticResource Md3IconButton}"
+                <Button x:Name="TaskViewButton"
+                        Style="{StaticResource Md3IconButton}"
                         Margin="4,0,0,0"
                         Click="TaskViewButton_Click"
                         AutomationProperties.Name="Task View and Virtual Desktops"
@@ -138,29 +140,30 @@
                         Click="ExplorerButton_Click"
                         AutomationProperties.Name="MD3 File Manager"
                         ToolTip="MD3 File Manager (right-click for Windows Explorer)">
-                    <Grid Width="22" Height="20">
-                        <Border Width="10" Height="5"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Top"
-                                CornerRadius="2,2,0,0"
-                                Background="#E8A938" />
-                        <Border Width="21" Height="15"
-                                VerticalAlignment="Bottom"
-                                CornerRadius="3"
-                                Background="#FFC94D" />
-                        <Border Width="10" Height="3.5"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Bottom"
-                                Margin="0,0,0,2"
-                                CornerRadius="1.5"
-                                Background="{DynamicResource Md3Primary}" />
-                    </Grid>
+                    <Canvas Width="24" Height="24">
+                        <Path Fill="#E8A938"
+                              Data="M 1,5.5 A 2.5,2.5 0 0 1 3.5,3 H 8.8 C 10.2,3 11.0,6 12.6,6 H 20.5 A 2.5,2.5 0 0 1 23,8.5 V 16 H 1 Z" />
+                        <Path Fill="#FFC94D"
+                              Data="M 1,10 A 2,2 0 0 1 3,8 H 21 A 2,2 0 0 1 23,10 V 18.5 A 2.5,2.5 0 0 1 20.5,21 H 3.5 A 2.5,2.5 0 0 1 1,18.5 Z" />
+                        <Rectangle Canvas.Left="8"
+                                   Canvas.Top="16"
+                                   Width="8"
+                                   Height="3"
+                                   RadiusX="1.5"
+                                   RadiusY="1.5"
+                                   Fill="{DynamicResource Md3Primary}" />
+                    </Canvas>
                 </Button>
 
                 <!-- Dynamic Pinned & Running Windows Apps -->
-                <StackPanel x:Name="AppSlotsPanel"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center" />
+                <ScrollViewer x:Name="AppSlotsScroll"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="AppSlotsScroll_PreviewMouseWheel">
+                    <StackPanel x:Name="AppSlotsPanel"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center" />
+                </ScrollViewer>
             </StackPanel>
         </Border>
     </Grid>

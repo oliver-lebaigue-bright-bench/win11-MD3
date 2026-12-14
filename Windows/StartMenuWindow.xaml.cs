@@ -24,6 +24,7 @@ public partial class StartMenuWindow : Window
     private List<InstalledApp> _currentSearchResults = [];
     private int _currentPage;
     private bool _suppressDeactivate;
+    private string _lastEdge = "Bottom";
 
     public StartMenuWindow(
         AppDiscoveryService appDiscovery,
@@ -52,25 +53,54 @@ public partial class StartMenuWindow : Window
         UserInitialText.Text = string.IsNullOrWhiteSpace(user) ? "W" : user[..1].ToUpperInvariant();
     }
 
-    public void ShowAtMonitor(MonitorInfo monitor, bool focusSearch = false)
+    public void ShowAtMonitor(MonitorInfo monitor, bool focusSearch = false, TaskbarLayoutSettings? layout = null)
     {
         RefreshContent();
+        layout ??= _settings.Current.TaskbarLayout;
 
-        double maxH = Math.Max(520, monitor.DipHeight - 84);
+        double clearanceDip = Math.Max(36, layout.GetEffectiveThickness() + layout.EdgeMargin - 4);
+        double maxH = Math.Max(520, monitor.DipHeight - (layout.IsVertical ? 24 : clearanceDip + 40));
+        double maxW = Math.Max(480, monitor.DipWidth - (layout.IsVertical ? clearanceDip + 24 : 24));
         Height = Math.Min(758, maxH);
-        Width = Math.Min(674, monitor.DipWidth - 24);
+        Width = Math.Min(674, maxW);
 
+        bool isTop = layout.Position == "Top";
+        _lastEdge = layout.Position;
         Show();
         double s = monitor.DpiScale;
         WindowHelper.PlaceWindowPhysical(this, monitor, (pxW, pxH) =>
         {
-            int x = monitor.PhysicalBounds.Left + (int)Math.Round((monitor.PhysicalBounds.Width - pxW) / 2.0);
-            int y = monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(44 * s);
+            if (layout.IsVertical)
+            {
+                int vx = layout.Position == "Right"
+                    ? monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(clearanceDip * s)
+                    : monitor.PhysicalBounds.Left + (int)Math.Round(clearanceDip * s);
+                int sidePad = (int)Math.Round(Math.Max(0, layout.SideMargin - 8) * s);
+                int vy = layout.DockAlignment switch
+                {
+                    "Left" => monitor.PhysicalBounds.Top + sidePad,
+                    "Right" => monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - sidePad,
+                    _ => monitor.PhysicalBounds.Top + (int)Math.Round((monitor.PhysicalBounds.Height - pxH) / 2.0)
+                };
+                vy = Math.Clamp(vy, monitor.PhysicalBounds.Top, Math.Max(monitor.PhysicalBounds.Top, monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH)));
+                return (vx, vy);
+            }
+
+            int x = layout.DockAlignment switch
+            {
+                "Left" => monitor.PhysicalBounds.Left + (int)Math.Round(Math.Max(0, layout.SideMargin - 8) * s),
+                "Right" => monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(Math.Max(0, layout.SideMargin - 8) * s),
+                _ => monitor.PhysicalBounds.Left + (int)Math.Round((monitor.PhysicalBounds.Width - pxW) / 2.0)
+            };
+            int y = isTop
+                ? monitor.PhysicalBounds.Top + (int)Math.Round(clearanceDip * s)
+                : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(clearanceDip * s);
             return (x, y);
         });
         Activate();
-        Theme.Md3Animations.AnimateFlyoutOpen(ShellRoot, slideOffsetY: 30);
-        Theme.Md3Animations.AnimateStaggeredChildren(PinnedAppsGrid, staggerMs: 12, offsetY: 10, maxAnimated: 18);
+        Theme.Md3Animations.AnimateFlyoutOpenDirectional(ShellRoot, _lastEdge);
+        Theme.Md3Animations.AnimateStaggeredChildren(PinnedAppsGrid, staggerMs: 12, offsetY: isTop ? -10 : 10, maxAnimated: 18);
+        Theme.Md3Animations.AnimateStaggeredChildren(RecommendedGrid, staggerMs: 18, offsetY: isTop ? -8 : 8, maxAnimated: 6);
 
         if (focusSearch)
         {
@@ -81,7 +111,7 @@ public partial class StartMenuWindow : Window
 
     public void HideAnimated()
     {
-        Theme.Md3Animations.AnimateFlyoutClose(this, ShellRoot);
+        Theme.Md3Animations.AnimateFlyoutCloseDirectional(this, ShellRoot, _lastEdge);
     }
 
     public void RefreshContent()
@@ -473,6 +503,8 @@ public partial class StartMenuWindow : Window
                 SearchResultsPanel.Children.Add(CreateRecentFileButton(f));
             }
         }
+
+        Theme.Md3Animations.AnimateStaggeredChildren(SearchResultsPanel, staggerMs: 14, offsetY: 8, maxAnimated: 12);
     }
 
     private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -548,6 +580,7 @@ public partial class StartMenuWindow : Window
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
+        if (sender is FrameworkElement fe) Theme.Md3Animations.AnimateIconSpinPop(fe, 180);
         Hide();
         _onOpenSettings();
     }

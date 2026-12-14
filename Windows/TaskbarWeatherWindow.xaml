@@ -41,11 +41,13 @@
                             <Border x:Name="HoverOverlay"
                                     CornerRadius="20"
                                     Background="Transparent" />
-                            <StackPanel Orientation="Horizontal"
+                            <StackPanel x:Name="WeatherContentStack"
+                                        Orientation="Horizontal"
                                         VerticalAlignment="Center"
+                                        HorizontalAlignment="Center"
                                         Margin="10,0,14,0">
                                 <!-- Sun / Condition Badge (20x20 matching Figma I239:6516;634:8403) -->
-                                <Grid Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
+                                <Grid x:Name="WeatherIconHost" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
                                     <Grid.RenderTransform>
                                         <ScaleTransform x:Name="SunScale" ScaleX="1" ScaleY="1" />
                                     </Grid.RenderTransform>

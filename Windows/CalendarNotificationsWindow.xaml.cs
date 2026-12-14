@@ -10,6 +10,7 @@ public partial class CalendarNotificationsWindow : Window
 {
     private readonly List<(string Title, string Detail, DateTime Time)> _companionNotices = [];
     private DateTime _displayedMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private string _lastEdge = "Bottom";
     private int _focusMinutes = 30;
     private TimeSpan _focusRemaining;
     private bool _focusRunning;
@@ -33,29 +34,50 @@ public partial class CalendarNotificationsWindow : Window
         Dispatcher.Invoke(RebuildNotifications);
     }
 
-    public void ShowAtMonitor(MonitorInfo monitor)
+    public void ShowAtMonitor(MonitorInfo monitor, Models.TaskbarLayoutSettings? layout = null)
     {
         FullDateHeader.Text = DateTime.Now.ToString("dddd, MMMM d");
         RebuildCalendar();
         RebuildNotifications();
         UpdateLayout();
 
+        bool isTop = layout?.Position == "Top";
+        _lastEdge = layout?.Position ?? "Bottom";
+        bool isVertical = layout?.IsVertical == true;
+        bool traySwapped = layout?.SwapSidePills == true;
+        double clearanceDip = layout is null ? 44 : Math.Max(36, layout.GetEffectiveThickness() + layout.EdgeMargin - 4);
+
         Show();
         double s = monitor.DpiScale;
         WindowHelper.PlaceWindowPhysical(this, monitor, (pxW, pxH) =>
         {
-            int x = monitor.PhysicalBounds.Right - (int)Math.Round(pxW);
-            int y = monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(44 * s);
+            if (isVertical)
+            {
+                int vx = layout!.Position == "Right"
+                    ? monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(clearanceDip * s)
+                    : monitor.PhysicalBounds.Left + (int)Math.Round(clearanceDip * s);
+                int vy = traySwapped
+                    ? monitor.PhysicalBounds.Top
+                    : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH);
+                return (vx, vy);
+            }
+
+            int x = traySwapped
+                ? monitor.PhysicalBounds.Left
+                : monitor.PhysicalBounds.Right - (int)Math.Round(pxW);
+            int y = isTop
+                ? monitor.PhysicalBounds.Top + (int)Math.Round(clearanceDip * s)
+                : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(clearanceDip * s);
             return (x, y);
         });
         Activate();
-        Theme.Md3Animations.AnimateFlyoutOpen(CalendarCard, slideOffsetY: 26, delayMs: 0);
-        Theme.Md3Animations.AnimateFlyoutOpen(NotificationsCard, slideOffsetY: 22, delayMs: 55);
+        Theme.Md3Animations.AnimateFlyoutOpenDirectional(CalendarCard, _lastEdge, delayMs: 0);
+        Theme.Md3Animations.AnimateFlyoutOpenDirectional(NotificationsCard, _lastEdge, delayMs: 55);
     }
 
     public void HideAnimated()
     {
-        Theme.Md3Animations.AnimateFlyoutClose(this, PanelStack);
+        Theme.Md3Animations.AnimateFlyoutCloseDirectional(this, PanelStack, _lastEdge);
     }
 
     private void RebuildNotifications()

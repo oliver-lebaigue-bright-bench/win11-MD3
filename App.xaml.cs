@@ -74,6 +74,22 @@ public partial class App : Application
         {
             NativeTaskbarService.RestoreAllTaskbarsStatic();
         }
+
+        try
+        {
+            if (_coordinator?.WorkArea.IsActive == true)
+            {
+                _coordinator.WorkArea.RestoreWorkAreas(resizeExistingWindows: false);
+            }
+            else
+            {
+                DesktopWorkAreaService.RestoreOriginalWorkAreasStatic();
+            }
+        }
+        catch
+        {
+            DesktopWorkAreaService.RestoreOriginalWorkAreasStatic();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

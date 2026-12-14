@@ -9,6 +9,7 @@ namespace Win11Md3.Windows;
 public partial class TaskSwitcherWindow : Window
 {
     private readonly RunningWindowsService _runningWindows;
+    private string _lastEdge = "Bottom";
 
     public TaskSwitcherWindow(RunningWindowsService runningWindows)
     {
@@ -17,27 +18,55 @@ public partial class TaskSwitcherWindow : Window
         SourceInitialized += (_, _) => WindowHelper.ConfigureAsFloatingShellBar(this, noActivate: false);
     }
 
-    public void ShowAtMonitor(MonitorInfo monitor)
+    public void ShowAtMonitor(MonitorInfo monitor, Models.TaskbarLayoutSettings? layout = null)
     {
         RebuildList();
         UpdateLayout();
+
+        bool isTop = layout?.Position == "Top";
+        _lastEdge = layout?.Position ?? "Bottom";
+        bool isVertical = layout?.IsVertical == true;
+        double clearanceDip = layout is null ? 44 : Math.Max(36, layout.GetEffectiveThickness() + layout.EdgeMargin - 4);
 
         Show();
         double s = monitor.DpiScale;
         WindowHelper.PlaceWindowPhysical(this, monitor, (pxW, pxH) =>
         {
-            int x = monitor.PhysicalBounds.Left + (int)Math.Round((monitor.PhysicalBounds.Width - pxW) / 2.0);
-            int y = monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(44 * s);
+            if (isVertical)
+            {
+                int vx = layout!.Position == "Right"
+                    ? monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(clearanceDip * s)
+                    : monitor.PhysicalBounds.Left + (int)Math.Round(clearanceDip * s);
+                int sidePad = (int)Math.Round(Math.Max(0, layout.SideMargin - 8) * s);
+                int vy = layout.DockAlignment switch
+                {
+                    "Left" => monitor.PhysicalBounds.Top + sidePad,
+                    "Right" => monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - sidePad,
+                    _ => monitor.PhysicalBounds.Top + (int)Math.Round((monitor.PhysicalBounds.Height - pxH) / 2.0)
+                };
+                vy = Math.Clamp(vy, monitor.PhysicalBounds.Top, Math.Max(monitor.PhysicalBounds.Top, monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH)));
+                return (vx, vy);
+            }
+
+            int x = layout?.DockAlignment switch
+            {
+                "Left" => monitor.PhysicalBounds.Left + (int)Math.Round(Math.Max(0, layout.SideMargin - 8) * s),
+                "Right" => monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(Math.Max(0, layout.SideMargin - 8) * s),
+                _ => monitor.PhysicalBounds.Left + (int)Math.Round((monitor.PhysicalBounds.Width - pxW) / 2.0)
+            };
+            int y = isTop
+                ? monitor.PhysicalBounds.Top + (int)Math.Round(clearanceDip * s)
+                : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(clearanceDip * s);
             return (x, y);
         });
         Activate();
-        Theme.Md3Animations.AnimateFlyoutOpen(PanelRoot, slideOffsetY: 26);
-        Theme.Md3Animations.AnimateStaggeredChildren(WindowsListPanel, staggerMs: 22, offsetY: 10, maxAnimated: 10);
+        Theme.Md3Animations.AnimateFlyoutOpenDirectional(PanelRoot, _lastEdge);
+        Theme.Md3Animations.AnimateStaggeredChildren(WindowsListPanel, staggerMs: 22, offsetY: isTop ? -10 : 10, maxAnimated: 10);
     }
 
     public void HideAnimated()
     {
-        Theme.Md3Animations.AnimateFlyoutClose(this, PanelRoot);
+        Theme.Md3Animations.AnimateFlyoutCloseDirectional(this, PanelRoot, _lastEdge);
     }
 
     private void RebuildList()

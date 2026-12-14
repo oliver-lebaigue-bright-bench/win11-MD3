@@ -131,15 +131,58 @@ public sealed class AppDiscoveryService
         }
     }
 
-    public InstalledApp? FindByProcessName(string processName)
+    public InstalledApp? FindByProcessName(string processName, string? executablePath = null)
     {
         if (string.IsNullOrWhiteSpace(processName)) return null;
+        string? parentDir = null;
+        if (!string.IsNullOrWhiteSpace(executablePath))
+        {
+            try
+            {
+                parentDir = Path.GetFileName(Path.GetDirectoryName(executablePath));
+            }
+            catch
+            {
+                parentDir = null;
+            }
+        }
+
         lock (_apps)
         {
-            return _apps.FirstOrDefault(a =>
-                string.Equals(a.ExecutableName, processName, StringComparison.OrdinalIgnoreCase) ||
-                a.LaunchTarget.Contains(processName, StringComparison.OrdinalIgnoreCase) ||
+            // Tier 1: Exact executable path match
+            if (!string.IsNullOrWhiteSpace(executablePath))
+            {
+                var exactPath = _apps.FirstOrDefault(a =>
+                    string.Equals(a.LaunchTarget, executablePath, StringComparison.OrdinalIgnoreCase));
+                if (exactPath is not null) return exactPath;
+            }
+
+            // Tier 2: Exact ExecutableName match
+            var exactExe = _apps.FirstOrDefault(a =>
+                !string.IsNullOrWhiteSpace(a.ExecutableName) &&
+                string.Equals(a.ExecutableName, processName, StringComparison.OrdinalIgnoreCase));
+            if (exactExe is not null) return exactExe;
+
+            // Tier 3: Exact file name (without extension) match on non-shell LaunchTarget paths
+            var exactFile = _apps.FirstOrDefault(a =>
+                !a.LaunchTarget.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(Path.GetFileNameWithoutExtension(a.LaunchTarget), processName, StringComparison.OrdinalIgnoreCase));
+            if (exactFile is not null) return exactFile;
+
+            // Tier 4: Exact display name match (ignoring spaces)
+            var exactName = _apps.FirstOrDefault(a =>
                 string.Equals(a.Name.Replace(" ", ""), processName, StringComparison.OrdinalIgnoreCase));
+            if (exactName is not null) return exactName;
+
+            // Tier 5: Parent install folder name match (e.g. "Microsoft VS Code")
+            if (!string.IsNullOrWhiteSpace(parentDir) && parentDir.Length >= 4)
+            {
+                var byFolder = _apps.FirstOrDefault(a =>
+                    string.Equals(a.Name, parentDir, StringComparison.OrdinalIgnoreCase));
+                if (byFolder is not null) return byFolder;
+            }
+
+            return null;
         }
     }
 
@@ -361,12 +404,44 @@ public sealed class AppDiscoveryService
             return Path.GetFileNameWithoutExtension(aumid);
         }
 
-        if (displayName.Contains("Edge", StringComparison.OrdinalIgnoreCase)) return "msedge";
-        if (displayName.Contains("Chrome", StringComparison.OrdinalIgnoreCase)) return "chrome";
-        if (displayName.Contains("Explorer", StringComparison.OrdinalIgnoreCase)) return "explorer";
-        if (displayName.Contains("Terminal", StringComparison.OrdinalIgnoreCase)) return "WindowsTerminal";
-        if (displayName.Contains("Notepad", StringComparison.OrdinalIgnoreCase)) return "Notepad";
-        if (displayName.Contains("Code", StringComparison.OrdinalIgnoreCase)) return "Code";
+        if (aumid.Contains("MicrosoftEdge", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Microsoft Edge", StringComparison.OrdinalIgnoreCase))
+        {
+            return "msedge";
+        }
+        if (aumid.Equals("Chrome", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Google Chrome", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Chrome", StringComparison.OrdinalIgnoreCase))
+        {
+            return "chrome";
+        }
+        if (aumid.Equals("Microsoft.Windows.Explorer", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("File Explorer", StringComparison.OrdinalIgnoreCase))
+        {
+            return "explorer";
+        }
+        if (aumid.Contains("WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Terminal", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Windows Terminal", StringComparison.OrdinalIgnoreCase))
+        {
+            return "WindowsTerminal";
+        }
+        if (aumid.Contains("WindowsNotepad", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Notepad", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Notepad";
+        }
+        if (aumid.Contains("VisualStudioCode", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("Visual Studio Code", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("VS Code", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Code";
+        }
+        if (aumid.Contains("opencode", StringComparison.OrdinalIgnoreCase) ||
+            displayName.Equals("OpenCode", StringComparison.OrdinalIgnoreCase))
+        {
+            return "OpenCode";
+        }
         return null;
     }
 

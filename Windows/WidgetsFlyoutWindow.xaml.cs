@@ -10,6 +10,7 @@ public partial class WidgetsFlyoutWindow : Window
     private readonly WeatherService _weather;
     private readonly SystemControlService _systemControl;
     private readonly Action _onOpenThemeStudio;
+    private string _lastEdge = "Bottom";
 
     public WidgetsFlyoutWindow(WeatherService weather, SystemControlService systemControl, Action onOpenThemeStudio)
     {
@@ -21,27 +22,48 @@ public partial class WidgetsFlyoutWindow : Window
         SourceInitialized += (_, _) => WindowHelper.ConfigureAsFloatingShellBar(this, noActivate: false);
     }
 
-    public void ShowAtMonitor(MonitorInfo monitor)
+    public void ShowAtMonitor(MonitorInfo monitor, Models.TaskbarLayoutSettings? layout = null)
     {
         RefreshCards();
         UpdateLayout();
 
+        bool isTop = layout?.Position == "Top";
+        _lastEdge = layout?.Position ?? "Bottom";
+        bool isVertical = layout?.IsVertical == true;
+        bool weatherSwapped = layout?.SwapSidePills == true;
+        double clearanceDip = layout is null ? 44 : Math.Max(36, layout.GetEffectiveThickness() + layout.EdgeMargin - 4);
+
         Show();
         double s = monitor.DpiScale;
-        WindowHelper.PlaceWindowPhysical(this, monitor, (_, pxH) =>
+        WindowHelper.PlaceWindowPhysical(this, monitor, (pxW, pxH) =>
         {
-            int x = monitor.PhysicalBounds.Left;
-            int y = monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(44 * s);
+            if (isVertical)
+            {
+                int vx = layout!.Position == "Right"
+                    ? monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(clearanceDip * s)
+                    : monitor.PhysicalBounds.Left + (int)Math.Round(clearanceDip * s);
+                int vy = weatherSwapped
+                    ? monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH)
+                    : monitor.PhysicalBounds.Top;
+                return (vx, vy);
+            }
+
+            int x = weatherSwapped
+                ? monitor.PhysicalBounds.Right - (int)Math.Round(pxW)
+                : monitor.PhysicalBounds.Left;
+            int y = isTop
+                ? monitor.PhysicalBounds.Top + (int)Math.Round(clearanceDip * s)
+                : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(clearanceDip * s);
             return (x, y);
         });
         Activate();
-        Md3Animations.AnimateFlyoutOpen(PanelRoot, slideOffsetY: 26);
-        Md3Animations.AnimateStaggeredChildren(CardsStack, staggerMs: 36, offsetY: 12);
+        Md3Animations.AnimateFlyoutOpenDirectional(PanelRoot, _lastEdge);
+        Md3Animations.AnimateStaggeredChildren(CardsStack, staggerMs: 36, offsetY: isTop ? -12 : 12);
     }
 
     public void HideAnimated()
     {
-        Md3Animations.AnimateFlyoutClose(this, PanelRoot);
+        Md3Animations.AnimateFlyoutCloseDirectional(this, PanelRoot, _lastEdge);
     }
 
     private void RefreshCards()

@@ -12,11 +12,16 @@ public sealed class SettingsService
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        WriteIndented = true
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
     };
 
     public string SettingsDirectory { get; }
     public string SettingsFilePath { get; }
+    public string BackupFilePath { get; }
+    public DateTime? LastSavedUtc { get; private set; }
     public AppSettings Current { get; private set; }
 
     public event EventHandler? SettingsChanged;
@@ -27,48 +32,85 @@ public sealed class SettingsService
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Windows11MD3");
         SettingsFilePath = Path.Combine(SettingsDirectory, "settings.json");
+        BackupFilePath = Path.Combine(SettingsDirectory, "settings.json.bak");
         Current = Load();
     }
 
     private AppSettings Load()
     {
-        try
+        AppSettings? parsed = TryLoadFrom(SettingsFilePath) ?? TryLoadFrom(BackupFilePath);
+        if (parsed is not null)
         {
+            int loadedVersion = parsed.SchemaVersion;
+            parsed.Normalize();
+            parsed.LaunchAtSignIn = IsStartupRegistered();
             if (File.Exists(SettingsFilePath))
             {
-                var json = File.ReadAllText(SettingsFilePath);
-                var parsed = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
-                if (parsed is not null)
-                {
-                    parsed.LaunchAtSignIn = IsStartupRegistered();
-                    return parsed;
-                }
+                try { LastSavedUtc = File.GetLastWriteTimeUtc(SettingsFilePath); } catch { /* ignore */ }
             }
-        }
-        catch
-        {
-            // Fall back to defaults on corrupt settings file.
+
+            // Seamlessly migrate older settings files forward while preserving all user choices
+            if (loadedVersion < AppSettings.CurrentSchemaVersion)
+            {
+                Current = parsed;
+                Save(notify: false);
+            }
+
+            return parsed;
         }
 
-        return new AppSettings
+        var defaults = new AppSettings
         {
             LaunchAtSignIn = IsStartupRegistered()
         };
+        defaults.Normalize();
+        return defaults;
     }
 
-    public void Save()
+    private static AppSettings? TryLoadFrom(string path)
     {
         try
         {
+            if (!File.Exists(path)) return null;
+            var json = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public void Save() => Save(notify: true);
+
+    private void Save(bool notify)
+    {
+        Current.Normalize();
+
+        try
+        {
             Directory.CreateDirectory(SettingsDirectory);
-            File.WriteAllText(SettingsFilePath, JsonSerializer.Serialize(Current, JsonOptions));
+            string serialized = JsonSerializer.Serialize(Current, JsonOptions);
+            string tempPath = SettingsFilePath + ".tmp";
+
+            File.WriteAllText(tempPath, serialized);
+            if (File.Exists(SettingsFilePath))
+            {
+                try { File.Copy(SettingsFilePath, BackupFilePath, overwrite: true); } catch { /* ignore backup error */ }
+            }
+            File.Move(tempPath, SettingsFilePath, overwrite: true);
+            LastSavedUtc = DateTime.UtcNow;
         }
         catch
         {
             // Ignore write errors in restricted paths.
         }
 
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
+        if (notify)
+        {
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public bool IsStartupRegistered()
@@ -126,6 +168,10 @@ public sealed class SettingsService
             if (File.Exists(SettingsFilePath))
             {
                 File.Delete(SettingsFilePath);
+            }
+            if (File.Exists(BackupFilePath))
+            {
+                File.Delete(BackupFilePath);
             }
         }
         catch

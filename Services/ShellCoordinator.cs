@@ -19,24 +19,192 @@ public sealed class ShellCoordinator : IDisposable
 {
     private sealed class MonitorBarSet
     {
+        private const double ShadowPad = 14;
+        private bool _isPositioning;
+
         public required MonitorInfo Monitor { get; set; }
         public required TaskbarWeatherWindow WeatherBar { get; init; }
         public required TaskbarDockWindow DockBar { get; init; }
         public required TaskbarTrayWindow TrayBar { get; init; }
         public bool HiddenForFullscreen { get; set; }
 
-        public void PositionAll()
+        public void ApplyLayout(TaskbarLayoutSettings layout)
         {
-            WeatherBar.PositionOnMonitor(Monitor);
-            DockBar.PositionOnMonitor(Monitor);
-            TrayBar.PositionOnMonitor(Monitor);
+            ApplyVisibility(layout);
+            WeatherBar.ApplyLayout(layout);
+            DockBar.ApplyLayout(layout);
+            TrayBar.ApplyLayout(layout);
+            PositionAll(layout);
         }
 
-        public void SetVisibility(Visibility vis)
+        public void ApplyVisibility(TaskbarLayoutSettings layout)
         {
-            WeatherBar.Visibility = vis;
-            DockBar.Visibility = vis;
-            TrayBar.Visibility = vis;
+            WeatherBar.Visibility = (!HiddenForFullscreen && layout.ShowWeatherPill) ? Visibility.Visible : Visibility.Collapsed;
+            DockBar.Visibility = !HiddenForFullscreen ? Visibility.Visible : Visibility.Collapsed;
+            TrayBar.Visibility = (!HiddenForFullscreen && layout.ShowTrayPill) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        public void PositionAll(TaskbarLayoutSettings layout)
+        {
+            if (_isPositioning) return;
+            _isPositioning = true;
+            try
+            {
+                double s = Monitor.DpiScale;
+                int shadowPx = (int)Math.Round(ShadowPad * s);
+                int edgeMarginPx = (int)Math.Round(layout.EdgeMargin * s);
+                int sideMarginPx = (int)Math.Round(layout.SideMargin * s);
+                int gapPx = (int)Math.Round(10 * s);
+
+                bool weatherVisible = !HiddenForFullscreen && layout.ShowWeatherPill;
+                bool trayVisible = !HiddenForFullscreen && layout.ShowTrayPill;
+
+                if (layout.IsVertical)
+                {
+                    bool isRight = layout.Position == "Right";
+                    int ComputeX(double pxW) => isRight
+                        ? Monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - edgeMarginPx + shadowPx
+                        : Monitor.PhysicalBounds.Left + edgeMarginPx - shadowPx;
+
+                    int? topOccupiedBottomPx = null;
+                    int? bottomOccupiedTopPx = null;
+
+                    if (weatherVisible)
+                    {
+                        if (!layout.SwapSidePills)
+                        {
+                            WeatherBar.PlaceOnMonitor(Monitor, (pxW, _) => (ComputeX(pxW), Monitor.PhysicalBounds.Top + sideMarginPx - shadowPx));
+                            double wVisualH = Math.Max(0, (WeatherBar.ActualHeight - 2 * ShadowPad) * s);
+                            topOccupiedBottomPx = Monitor.PhysicalBounds.Top + sideMarginPx + (int)Math.Round(wVisualH);
+                        }
+                        else
+                        {
+                            WeatherBar.PlaceOnMonitor(Monitor, (pxW, pxH) => (ComputeX(pxW), Monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - sideMarginPx + shadowPx));
+                            double wVisualH = Math.Max(0, (WeatherBar.ActualHeight - 2 * ShadowPad) * s);
+                            bottomOccupiedTopPx = Monitor.PhysicalBounds.Bottom - sideMarginPx - (int)Math.Round(wVisualH);
+                        }
+                    }
+
+                    if (trayVisible)
+                    {
+                        if (!layout.SwapSidePills)
+                        {
+                            TrayBar.PlaceOnMonitor(Monitor, (pxW, pxH) => (ComputeX(pxW), Monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - sideMarginPx + shadowPx));
+                            double tVisualH = Math.Max(0, (TrayBar.ActualHeight - 2 * ShadowPad) * s);
+                            bottomOccupiedTopPx = Monitor.PhysicalBounds.Bottom - sideMarginPx - (int)Math.Round(tVisualH);
+                        }
+                        else
+                        {
+                            TrayBar.PlaceOnMonitor(Monitor, (pxW, _) => (ComputeX(pxW), Monitor.PhysicalBounds.Top + sideMarginPx - shadowPx));
+                            double tVisualH = Math.Max(0, (TrayBar.ActualHeight - 2 * ShadowPad) * s);
+                            topOccupiedBottomPx = Monitor.PhysicalBounds.Top + sideMarginPx + (int)Math.Round(tVisualH);
+                        }
+                    }
+
+                    int availMinY = topOccupiedBottomPx.HasValue
+                        ? topOccupiedBottomPx.Value + gapPx
+                        : Monitor.PhysicalBounds.Top + sideMarginPx;
+                    int availMaxY = bottomOccupiedTopPx.HasValue
+                        ? bottomOccupiedTopPx.Value - gapPx
+                        : Monitor.PhysicalBounds.Bottom - sideMarginPx;
+                    double maxDockDipH = Math.Max(140, (availMaxY - availMinY) / s);
+                    DockBar.SetVerticalMaxHeight(maxDockDipH);
+
+                    DockBar.PlaceOnMonitor(Monitor, (pxW, pxH) =>
+                    {
+                        int dockVisualH = Math.Max(0, (int)Math.Round(pxH) - 2 * shadowPx);
+                        int minVisualY = availMinY;
+                        int maxVisualY = availMaxY - dockVisualH;
+
+                        int visualY = layout.DockAlignment switch
+                        {
+                            "Left" => minVisualY,
+                            "Right" => maxVisualY,
+                            _ => Monitor.PhysicalBounds.Top + (int)Math.Round((Monitor.PhysicalBounds.Height - dockVisualH) / 2.0)
+                        };
+
+                        if (minVisualY <= maxVisualY)
+                        {
+                            visualY = Math.Clamp(visualY, minVisualY, maxVisualY);
+                        }
+
+                        return (ComputeX(pxW), visualY - shadowPx);
+                    });
+
+                    return;
+                }
+
+                int y = layout.Position == "Top"
+                    ? Monitor.PhysicalBounds.Top + (int)Math.Round((layout.EdgeMargin - ShadowPad) * s)
+                    : Monitor.PhysicalBounds.Bottom - (int)Math.Round((layout.PillHeight + layout.EdgeMargin + ShadowPad) * s);
+
+                int? leftOccupiedRightPx = null;
+                int? rightOccupiedLeftPx = null;
+
+                // Position Weather Pill (Left normally, Right when swapped)
+                if (weatherVisible)
+                {
+                    if (!layout.SwapSidePills)
+                    {
+                        WeatherBar.PlaceOnMonitor(Monitor, (_, _) => (Monitor.PhysicalBounds.Left + sideMarginPx - shadowPx, y));
+                        double wVisual = Math.Max(0, (WeatherBar.ActualWidth - 2 * ShadowPad) * s);
+                        leftOccupiedRightPx = Monitor.PhysicalBounds.Left + sideMarginPx + (int)Math.Round(wVisual);
+                    }
+                    else
+                    {
+                        WeatherBar.PlaceOnMonitor(Monitor, (pxW, _) => (Monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - sideMarginPx + shadowPx, y));
+                        double wVisual = Math.Max(0, (WeatherBar.ActualWidth - 2 * ShadowPad) * s);
+                        rightOccupiedLeftPx = Monitor.PhysicalBounds.Right - sideMarginPx - (int)Math.Round(wVisual);
+                    }
+                }
+
+                // Position System Tray Pill (Right normally, Left when swapped)
+                if (trayVisible)
+                {
+                    if (!layout.SwapSidePills)
+                    {
+                        TrayBar.PlaceOnMonitor(Monitor, (pxW, _) => (Monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - sideMarginPx + shadowPx, y));
+                        double tVisual = Math.Max(0, (TrayBar.ActualWidth - 2 * ShadowPad) * s);
+                        rightOccupiedLeftPx = Monitor.PhysicalBounds.Right - sideMarginPx - (int)Math.Round(tVisual);
+                    }
+                    else
+                    {
+                        TrayBar.PlaceOnMonitor(Monitor, (_, _) => (Monitor.PhysicalBounds.Left + sideMarginPx - shadowPx, y));
+                        double tVisual = Math.Max(0, (TrayBar.ActualWidth - 2 * ShadowPad) * s);
+                        leftOccupiedRightPx = Monitor.PhysicalBounds.Left + sideMarginPx + (int)Math.Round(tVisual);
+                    }
+                }
+
+                // Position Center/Left/Right Dock Pill without overlapping side pills
+                DockBar.PlaceOnMonitor(Monitor, (pxW, _) =>
+                {
+                    int dockVisualW = Math.Max(0, (int)Math.Round(pxW) - 2 * shadowPx);
+                    int minVisualX = leftOccupiedRightPx.HasValue
+                        ? leftOccupiedRightPx.Value + gapPx
+                        : Monitor.PhysicalBounds.Left + sideMarginPx;
+                    int maxVisualX = rightOccupiedLeftPx.HasValue
+                        ? rightOccupiedLeftPx.Value - gapPx - dockVisualW
+                        : Monitor.PhysicalBounds.Right - sideMarginPx - dockVisualW;
+
+                    int visualX = layout.DockAlignment switch
+                    {
+                        "Left" => minVisualX,
+                        "Right" => maxVisualX,
+                        _ => Monitor.PhysicalBounds.Left + (int)Math.Round((Monitor.PhysicalBounds.Width - dockVisualW) / 2.0)
+                    };
+
+                    if (minVisualX <= maxVisualX)
+                    {
+                        visualX = Math.Clamp(visualX, minVisualX, maxVisualX);
+                    }
+
+                    return (visualX - shadowPx, y);
+                });
+            }
+            finally
+            {
+                _isPositioning = false;
+            }
         }
 
         public void CloseAll()
@@ -54,6 +222,7 @@ public sealed class ShellCoordinator : IDisposable
     public SystemControlService SystemControl { get; } = new();
     public WeatherService Weather { get; } = new();
     public NativeTaskbarService NativeTaskbar { get; } = new();
+    public DesktopWorkAreaService WorkArea { get; } = new();
 
     private readonly List<MonitorBarSet> _barSets = [];
 
@@ -68,6 +237,7 @@ public sealed class ShellCoordinator : IDisposable
     private System.Windows.Forms.NotifyIcon? _notifyIcon;
 
     private readonly DispatcherTimer _tickTimer;
+    private readonly DispatcherTimer _workAreaDebounceTimer;
     private int _tickCount;
     private bool _disposed;
     private bool _isCaptureRun;
@@ -76,6 +246,13 @@ public sealed class ShellCoordinator : IDisposable
     {
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += OnTick;
+
+        _workAreaDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
+        _workAreaDebounceTimer.Tick += (_, _) =>
+        {
+            _workAreaDebounceTimer.Stop();
+            ApplyDesktopWorkAreas(resizeExistingWindows: true);
+        };
     }
 
     public void Start(string[] args)
@@ -115,10 +292,14 @@ public sealed class ShellCoordinator : IDisposable
         RebuildMonitorBars(playEntrance: !_isCaptureRun);
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
 
-        // 4. Hide native Windows taskbars (primary + secondary) while active
+        // 4. Hide native Windows taskbars (primary + secondary) & reserve desktop work area for real Windows apps
         if (Settings.Current.HideNativeTaskbar && !_isCaptureRun)
         {
             NativeTaskbar.HideTaskbar();
+        }
+        if (!_isCaptureRun)
+        {
+            ApplyDesktopWorkAreas(resizeExistingWindows: true);
         }
 
         // 5. Guaranteed Windows Notification Area fallback icon
@@ -187,6 +368,7 @@ public sealed class ShellCoordinator : IDisposable
                     case "explorer": OpenMd3Explorer(); break;
                     case "onboarding": OpenOnboardingWindow(); break;
                     case "settings": OpenSettingsWindow(); break;
+                    case "taskbar": OpenSettingsWindow("TaskbarLayout"); break;
                     case "widgets": ToggleWidgets(primary); break;
                 }
             });
@@ -223,6 +405,8 @@ public sealed class ShellCoordinator : IDisposable
                 onToggleTaskView: () => ToggleTaskSwitcher(capturedMonitor),
                 onOpenMd3Explorer: () => OpenMd3Explorer(),
                 onOpenNativeExplorer: () => SystemControlService.OpenNativeExplorer(),
+                onOpenSettings: () => OpenSettingsWindow(),
+                onOpenTaskbarLayout: () => OpenSettingsWindow("TaskbarLayout"),
                 onSlotClicked: OnTaskbarSlotClicked,
                 onTogglePinTaskbar: OnTogglePinTaskbarSlot,
                 onLaunchNewInstance: OnLaunchSlotNewInstance,
@@ -233,7 +417,8 @@ public sealed class ShellCoordinator : IDisposable
             var trayBar = new TaskbarTrayWindow(
                 onToggleQuickSettings: () => ToggleQuickSettings(capturedMonitor),
                 onToggleCalendar: () => ToggleCalendar(capturedMonitor),
-                onOpenSettings: OpenSettingsWindow,
+                onOpenSettings: () => OpenSettingsWindow(),
+                onOpenTaskbarLayout: () => OpenSettingsWindow("TaskbarLayout"),
                 onOpenOnboarding: OpenOnboardingWindow,
                 onOpenMd3Explorer: () => OpenMd3Explorer(),
                 onRestoreDefaults: RestoreWindowsDefaultsAndExit,
@@ -248,20 +433,25 @@ public sealed class ShellCoordinator : IDisposable
                 TrayBar = trayBar
             };
 
+            weatherBar.RequestReposition += () => set.PositionAll(Settings.Current.TaskbarLayout);
+            dockBar.RequestReposition += () => set.PositionAll(Settings.Current.TaskbarLayout);
+            trayBar.RequestReposition += () => set.PositionAll(Settings.Current.TaskbarLayout);
+
             weatherBar.Show();
             dockBar.Show();
             trayBar.Show();
-            set.PositionAll();
+            set.ApplyLayout(Settings.Current.TaskbarLayout);
 
             weatherBar.UpdateWeather(Weather.Current);
             trayBar.UpdateClock();
 
             if (playEntrance)
             {
+                string edge = Settings.Current.TaskbarLayout.Position;
                 int baseDelay = monitorIndex * 60;
-                weatherBar.PlayEntrance(baseDelay);
-                dockBar.PlayEntrance(baseDelay + 70);
-                trayBar.PlayEntrance(baseDelay + 140);
+                if (weatherBar.Visibility == Visibility.Visible) weatherBar.PlayEntrance(baseDelay, edge);
+                dockBar.PlayEntrance(baseDelay + 70, edge);
+                if (trayBar.Visibility == Visibility.Visible) trayBar.PlayEntrance(baseDelay + 140, edge);
             }
 
             _barSets.Add(set);
@@ -282,6 +472,10 @@ public sealed class ShellCoordinator : IDisposable
             if (Settings.Current.HideNativeTaskbar && !_isCaptureRun)
             {
                 NativeTaskbar.HideTaskbar();
+            }
+            if (!_isCaptureRun)
+            {
+                ApplyDesktopWorkAreas(resizeExistingWindows: true);
             }
             _settingsWindow?.RefreshUi();
         });
@@ -304,8 +498,12 @@ public sealed class ShellCoordinator : IDisposable
                 for (int i = 0; i < _barSets.Count && i < latest.Count; i++)
                 {
                     _barSets[i].Monitor = latest[i];
-                    _barSets[i].PositionAll();
+                    _barSets[i].PositionAll(Settings.Current.TaskbarLayout);
                 }
+            }
+            if (!_isCaptureRun)
+            {
+                ApplyDesktopWorkAreas(resizeExistingWindows: true);
             }
         });
     }
@@ -413,13 +611,13 @@ public sealed class ShellCoordinator : IDisposable
                 if (isFs != set.HiddenForFullscreen)
                 {
                     set.HiddenForFullscreen = isFs;
-                    set.SetVisibility(isFs ? Visibility.Collapsed : Visibility.Visible);
+                    set.ApplyVisibility(Settings.Current.TaskbarLayout);
                 }
             }
             else if (set.HiddenForFullscreen)
             {
                 set.HiddenForFullscreen = false;
-                set.SetVisibility(Visibility.Visible);
+                set.ApplyVisibility(Settings.Current.TaskbarLayout);
             }
         }
 
@@ -484,24 +682,30 @@ public sealed class ShellCoordinator : IDisposable
             slots.Add(slot);
         }
 
-        var unpinnedGroups = running
-            .Where(w => !claimedWindows.Contains(w.Hwnd))
-            .GroupBy(w => w.ProcessName, StringComparer.OrdinalIgnoreCase)
-            .Take(8);
-
-        foreach (var group in unpinnedGroups)
+        if (Settings.Current.TaskbarLayout.ShowRunningUnpinnedApps)
         {
-            var first = group.First();
-            var matchedInstalled = AppDiscovery.FindByProcessName(first.ProcessName);
-            var slot = new TaskbarAppSlot
+            var unpinnedGroups = running
+                .Where(w => !claimedWindows.Contains(w.Hwnd))
+                .GroupBy(w => w.ProcessName, StringComparer.OrdinalIgnoreCase)
+                .Take(8);
+
+            foreach (var group in unpinnedGroups)
             {
-                Key = matchedInstalled?.Id ?? $"proc:{first.ProcessName}",
-                DisplayName = matchedInstalled?.Name ?? first.ProcessName,
-                PinnedApp = null,
-                Icon = matchedInstalled?.Icon ?? first.Icon
-            };
-            slot.RunningWindows.AddRange(group);
-            slots.Add(slot);
+                var first = group.First();
+                var matchedInstalled = AppDiscovery.FindByProcessName(first.ProcessName, first.ExecutablePath);
+                bool isUwpHost = first.ProcessName.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase);
+                var slot = new TaskbarAppSlot
+                {
+                    Key = matchedInstalled?.Id ?? $"proc:{first.ProcessName}",
+                    DisplayName = matchedInstalled?.Name ?? first.ProcessName,
+                    PinnedApp = null,
+                    Icon = isUwpHost
+                        ? (matchedInstalled?.Icon ?? first.Icon)
+                        : (first.Icon ?? matchedInstalled?.Icon)
+                };
+                slot.RunningWindows.AddRange(group);
+                slots.Add(slot);
+            }
         }
 
         foreach (var set in _barSets)
@@ -564,7 +768,7 @@ public sealed class ShellCoordinator : IDisposable
         if (string.IsNullOrWhiteSpace(appId))
         {
             var match = slot.RunningWindows.FirstOrDefault() is { } w
-                ? AppDiscovery.FindByProcessName(w.ProcessName)
+                ? AppDiscovery.FindByProcessName(w.ProcessName, w.ExecutablePath)
                 : null;
             appId = match?.Id;
         }
@@ -613,7 +817,7 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
         HideAllFlyouts(_startMenu);
-        _startMenu.ShowAtMonitor(monitor, focusSearch);
+        _startMenu.ShowAtMonitor(monitor, focusSearch, Settings.Current.TaskbarLayout);
     }
 
     private void ToggleQuickSettings(MonitorInfo monitor)
@@ -625,7 +829,7 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
         HideAllFlyouts(_quickSettings);
-        _quickSettings.ShowAtMonitor(monitor);
+        _quickSettings.ShowAtMonitor(monitor, Settings.Current.TaskbarLayout);
     }
 
     private void ToggleCalendar(MonitorInfo monitor)
@@ -637,7 +841,7 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
         HideAllFlyouts(_calendarPanel);
-        _calendarPanel.ShowAtMonitor(monitor);
+        _calendarPanel.ShowAtMonitor(monitor, Settings.Current.TaskbarLayout);
     }
 
     private void ToggleWidgets(MonitorInfo monitor)
@@ -649,7 +853,7 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
         HideAllFlyouts(_widgetsPanel);
-        _widgetsPanel.ShowAtMonitor(monitor);
+        _widgetsPanel.ShowAtMonitor(monitor, Settings.Current.TaskbarLayout);
     }
 
     private void ToggleTaskSwitcher(MonitorInfo monitor)
@@ -661,7 +865,7 @@ public sealed class ShellCoordinator : IDisposable
             return;
         }
         HideAllFlyouts(_taskSwitcher);
-        _taskSwitcher.ShowAtMonitor(monitor);
+        _taskSwitcher.ShowAtMonitor(monitor, Settings.Current.TaskbarLayout);
     }
 
     // --- Theme Controls ---
@@ -717,7 +921,43 @@ public sealed class ShellCoordinator : IDisposable
         win.Activate();
     }
 
-    public void OpenSettingsWindow()
+    private void ApplyDesktopWorkAreas(bool resizeExistingWindows)
+    {
+        if (_disposed || _isCaptureRun) return;
+        var allMonitors = WindowHelper.GetAllMonitors();
+        var activeMonitors = _barSets.Count > 0
+            ? _barSets.Select(s => s.Monitor).ToList()
+            : (Settings.Current.ShowOnAllMonitors ? allMonitors : [allMonitors.First()]);
+
+        WorkArea.ApplyWorkAreas(
+            allMonitors,
+            activeMonitors,
+            Settings.Current.TaskbarLayout,
+            Settings.Current.HideNativeTaskbar,
+            resizeExistingWindows);
+    }
+
+    private void ScheduleDesktopWorkAreaUpdate()
+    {
+        if (_disposed || _isCaptureRun) return;
+        _workAreaDebounceTimer.Stop();
+        _workAreaDebounceTimer.Start();
+    }
+
+    private void ApplyTaskbarLayoutToAllBars()
+    {
+        var layout = Settings.Current.TaskbarLayout;
+        foreach (var set in _barSets)
+        {
+            set.ApplyLayout(layout);
+        }
+        RefreshTaskbarApps();
+        ScheduleDesktopWorkAreaUpdate();
+    }
+
+    public void OpenSettingsWindow() => OpenSettingsWindow("Appearance");
+
+    public void OpenSettingsWindow(string initialPage)
     {
         HideAllFlyouts();
         if (_settingsWindow is null || !_settingsWindow.IsLoaded)
@@ -735,19 +975,28 @@ public sealed class ShellCoordinator : IDisposable
                 {
                     if (hide) NativeTaskbar.HideTaskbar();
                     else NativeTaskbar.RestoreTaskbar();
+                    ApplyDesktopWorkAreas(resizeExistingWindows: true);
                 },
-                onShowOnAllMonitorsChanged: _ => RebuildMonitorBars(playEntrance: true),
+                onShowOnAllMonitorsChanged: _ =>
+                {
+                    RebuildMonitorBars(playEntrance: true);
+                    ApplyDesktopWorkAreas(resizeExistingWindows: true);
+                },
+                onTaskbarLayoutChanged: ApplyTaskbarLayoutToAllBars,
                 onOpenOnboarding: OpenOnboardingWindow,
                 onRestoreDefaults: RestoreWindowsDefaultsAndExit,
-                onExitApp: ExitCleanly
+                onExitApp: ExitCleanly,
+                initialPage: initialPage
             );
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show();
+            WindowHelper.BringToFront(_settingsWindow);
         }
         else
         {
+            _settingsWindow.SelectPage(initialPage);
             _settingsWindow.RefreshUi();
-            _settingsWindow.Activate();
+            WindowHelper.BringToFront(_settingsWindow);
         }
     }
 
@@ -775,7 +1024,8 @@ public sealed class ShellCoordinator : IDisposable
     private void InitializeSystemTrayIcon()
     {
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("Theme Studio & Settings", null, (_, _) => Application.Current.Dispatcher.Invoke(OpenSettingsWindow));
+        menu.Items.Add("Theme Studio & Settings", null, (_, _) => Application.Current.Dispatcher.Invoke(() => OpenSettingsWindow()));
+        menu.Items.Add("Taskbar Layout...", null, (_, _) => Application.Current.Dispatcher.Invoke(() => OpenSettingsWindow("TaskbarLayout")));
         menu.Items.Add("Open MD3 File Manager", null, (_, _) => Application.Current.Dispatcher.Invoke(() => OpenMd3Explorer()));
         menu.Items.Add("Toggle Light / Dark Mode", null, (_, _) => Application.Current.Dispatcher.Invoke(ToggleDarkMode));
         menu.Items.Add("Toggle Dynamic / Figma Purple", null, (_, _) => Application.Current.Dispatcher.Invoke(ToggleColorSource));
@@ -790,7 +1040,7 @@ public sealed class ShellCoordinator : IDisposable
             ContextMenuStrip = menu,
             Visible = true
         };
-        _notifyIcon.DoubleClick += (_, _) => Application.Current.Dispatcher.Invoke(OpenSettingsWindow);
+        _notifyIcon.DoubleClick += (_, _) => Application.Current.Dispatcher.Invoke(() => OpenSettingsWindow());
     }
 
     private static Icon CreateTrayIcon()
@@ -915,7 +1165,9 @@ public sealed class ShellCoordinator : IDisposable
 
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _tickTimer.Stop();
+        _workAreaDebounceTimer.Stop();
         NativeTaskbar.RestoreTaskbar();
+        WorkArea.RestoreWorkAreas(resizeExistingWindows: true);
         WallpaperExtractor.Dispose();
 
         if (_notifyIcon is not null)

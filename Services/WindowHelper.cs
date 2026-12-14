@@ -45,6 +45,29 @@ public static class WindowHelper
         SetWindowLongPtr(hwnd, GwlExStyle, new nint(exStyle));
     }
 
+    public static void BringToFront(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+        if (!window.IsVisible)
+        {
+            window.Show();
+        }
+        bool wasTopmost = window.Topmost;
+        window.Topmost = true;
+        window.Activate();
+        window.Topmost = wasTopmost;
+        window.Focus();
+
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd != nint.Zero)
+        {
+            SetForegroundWindow(hwnd);
+        }
+    }
+
     /// <summary>
     /// Enumerates all connected physical displays with exact PerMonitorV2 DPI scale factors.
     /// </summary>
@@ -152,4 +175,7 @@ public static class WindowHelper
 
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(nint hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint hWnd);
 }

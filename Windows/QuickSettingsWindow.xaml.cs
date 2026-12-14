@@ -25,6 +25,7 @@ public partial class QuickSettingsWindow : Window
     private readonly Action _onToggleColorSource;
     private readonly Action _onOpenThemeStudio;
     private bool _isSyncing;
+    private string _lastEdge = "Bottom";
     private bool _wifiOn;
     private bool _bluetoothOn;
     private SubPageKind _activeSubPage = SubPageKind.None;
@@ -52,29 +53,50 @@ public partial class QuickSettingsWindow : Window
         Md3Animations.AttachPlayfulHover(AccessibilityTileContainer);
     }
 
-    public void ShowAtMonitor(MonitorInfo monitor)
+    public void ShowAtMonitor(MonitorInfo monitor, Models.TaskbarLayoutSettings? layout = null)
     {
         ResetToMainViewImmediate();
         RefreshLiveState();
         UpdateLayout();
 
+        bool isTop = layout?.Position == "Top";
+        _lastEdge = layout?.Position ?? "Bottom";
+        bool isVertical = layout?.IsVertical == true;
+        bool traySwapped = layout?.SwapSidePills == true;
+        double clearanceDip = layout is null ? 44 : Math.Max(36, layout.GetEffectiveThickness() + layout.EdgeMargin - 4);
+
         Show();
         double s = monitor.DpiScale;
         WindowHelper.PlaceWindowPhysical(this, monitor, (pxW, pxH) =>
         {
-            int x = monitor.PhysicalBounds.Right - (int)Math.Round(pxW);
-            int y = monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(44 * s);
+            if (isVertical)
+            {
+                int vx = layout!.Position == "Right"
+                    ? monitor.PhysicalBounds.Right - (int)Math.Round(pxW) - (int)Math.Round(clearanceDip * s)
+                    : monitor.PhysicalBounds.Left + (int)Math.Round(clearanceDip * s);
+                int vy = traySwapped
+                    ? monitor.PhysicalBounds.Top
+                    : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH);
+                return (vx, vy);
+            }
+
+            int x = traySwapped
+                ? monitor.PhysicalBounds.Left
+                : monitor.PhysicalBounds.Right - (int)Math.Round(pxW);
+            int y = isTop
+                ? monitor.PhysicalBounds.Top + (int)Math.Round(clearanceDip * s)
+                : monitor.PhysicalBounds.Bottom - (int)Math.Round(pxH) - (int)Math.Round(clearanceDip * s);
             return (x, y);
         });
         Activate();
         RefreshBrightness();
-        Md3Animations.AnimateFlyoutOpen(PanelRoot, slideOffsetY: 26);
-        Md3Animations.AnimateStaggeredChildren(QuickTilesGrid, staggerMs: 22, offsetY: 10);
+        Md3Animations.AnimateFlyoutOpenDirectional(PanelRoot, _lastEdge);
+        Md3Animations.AnimateStaggeredChildren(QuickTilesGrid, staggerMs: 22, offsetY: isTop ? -10 : 10);
     }
 
     public void HideAnimated()
     {
-        Md3Animations.AnimateFlyoutClose(this, PanelRoot, ResetToMainViewImmediate);
+        Md3Animations.AnimateFlyoutCloseDirectional(this, PanelRoot, _lastEdge, ResetToMainViewImmediate);
     }
 
     public void OpenSubPageDirectForVerification(string kind)

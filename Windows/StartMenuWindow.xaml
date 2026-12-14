@@ -153,7 +153,7 @@
                                     Style="{StaticResource Md3ChipButton}"
                                     Click="RecommendedMoreButton_Click">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="More" Margin="0,0,6,0" />
+                                    <TextBlock Text="Open Explorer" Margin="0,0,6,0" />
                                     <TextBlock Text="&#xE00F;"
                                                FontFamily="{StaticResource Md3IconFontFamily}"
                                                FontSize="9"

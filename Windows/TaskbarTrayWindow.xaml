@@ -13,13 +13,14 @@
         SnapsToDevicePixels="True">
 
     <Grid x:Name="TrayRoot" Margin="14">
-        <Border Height="40"
+        <Border x:Name="TrayPillBorder"
+                Height="40"
                 CornerRadius="20"
                 Background="{DynamicResource Md3TaskbarSurface}"
                 BorderBrush="{DynamicResource Md3ShellBorder}"
                 BorderThickness="0.8"
                 Effect="{StaticResource Md3TaskbarShadow}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel x:Name="TrayMainStack" Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Overflow Chevron (32x40 matching Figma I239:6516;14:163) -->
                 <Button x:Name="OverflowButton"
                         Width="34"
@@ -48,7 +49,7 @@
                         Style="{StaticResource Md3SubtleTileButton}"
                         AutomationProperties.Name="Quick Settings"
                         ToolTip="Open Quick Settings">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="QuickIconsStack" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="WifiGlyph"
                                    Text="&#xE701;"
                                    FontFamily="{StaticResource Md3IconFontFamily}"
@@ -82,7 +83,7 @@
                         Style="{StaticResource Md3SubtleTileButton}"
                         AutomationProperties.Name="Clock, Calendar and Notifications"
                         ToolTip="Open Calendar &amp; Notifications">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <StackPanel x:Name="ClockTextStack" VerticalAlignment="Center" HorizontalAlignment="Right">
                         <TextBlock x:Name="TimeText"
                                    Text="12:00 PM"
                                    FontFamily="{StaticResource Md3FontFamily}"

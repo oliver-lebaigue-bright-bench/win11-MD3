@@ -800,7 +800,14 @@ public partial class Md3ExplorerWindow : Window
         NavigateTo(parent?.FullName ?? HomeToken);
     }
 
-    private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshActiveTab();
+    private void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Content: FrameworkElement icon })
+        {
+            Md3Animations.AnimateIconSpinPop(icon, 360);
+        }
+        RefreshActiveTab();
+    }
 
     private void ExplorerSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -818,6 +825,7 @@ public partial class Md3ExplorerWindow : Window
 
     private void ViewToggle_Click(object sender, RoutedEventArgs e)
     {
+        if (sender is FrameworkElement fe) Md3Animations.AnimatePopBounce(fe, 1.07);
         _gridView = !_gridView;
         ViewToggleButton.Content = _gridView ? "View: Grid" : "View: List";
         if (ActiveTab.Location != HomeToken) RenderFolderItems();

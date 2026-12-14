@@ -1,3 +1,8 @@
+C:\Users\olive\.gemini\antigravity\brain\7793dc99-e70b-4791-859e-43acac312903\scratch\build_verify\Win11Md3.exe
+C:\Users\olive\.gemini\antigravity\brain\7793dc99-e70b-4791-859e-43acac312903\scratch\build_verify\Win11Md3.deps.json
+C:\Users\olive\.gemini\antigravity\brain\7793dc99-e70b-4791-859e-43acac312903\scratch\build_verify\Win11Md3.runtimeconfig.json
+C:\Users\olive\.gemini\antigravity\brain\7793dc99-e70b-4791-859e-43acac312903\scratch\build_verify\Win11Md3.dll
+C:\Users\olive\.gemini\antigravity\brain\7793dc99-e70b-4791-859e-43acac312903\scratch\build_verify\Win11Md3.pdb
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\bin\Debug\net10.0-windows\Win11Md3.exe
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\bin\Debug\net10.0-windows\Win11Md3.deps.json
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\bin\Debug\net10.0-windows\Win11Md3.runtimeconfig.json
@@ -36,6 +41,7 @@ C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3.AssemblyInfoInputs.cache
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3.AssemblyInfo.cs
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3.csproj.CoreCompileInputs.cache
+C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3.sourcelink.json
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3.dll
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\refint\Win11Md3.dll
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Debug\net10.0-windows\Win11Md3.pdb
