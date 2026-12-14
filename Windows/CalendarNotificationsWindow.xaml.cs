@@ -83,17 +83,50 @@ public partial class CalendarNotificationsWindow : Window
     private void RebuildNotifications()
     {
         NotificationsListPanel.Children.Clear();
-        foreach (var notice in _companionNotices)
+        int count = _companionNotices.Count;
+        for (int i = 0; i < count; i++)
         {
+            var notice = _companionNotices[i];
+            bool isFirst = i == 0;
+            bool isLast = i == count - 1;
+            double topR = isFirst ? 16 : 6;
+            double botR = isLast ? 16 : 6;
+
             var card = new Border
             {
-                CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 0, 0, 6)
+                CornerRadius = new CornerRadius(topR, topR, botR, botR),
+                Padding = new Thickness(10, 9, 12, 9),
+                Margin = new Thickness(0, 0, 0, isLast ? 0 : 3)
             };
             card.SetResourceReference(Border.BackgroundProperty, "Md3SurfaceContainerHigh");
 
-            var sp = new StackPanel();
+            var outer = new Grid();
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var badge = new Controls.Md3ShapeBadge
+            {
+                Width = 28,
+                Height = 28,
+                ShapeKind = i % 2 == 0 ? Theme.Md3ShapeKind.Cookie7 : Theme.Md3ShapeKind.Squircle,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            badge.SetResourceReference(Controls.Md3ShapeBadge.FillProperty, i == 0 ? "Md3PrimaryContainer" : "Md3SecondaryContainer");
+            var glyph = new TextBlock
+            {
+                Text = "\uEA8F",
+                FontFamily = (System.Windows.Media.FontFamily)FindResource("Md3IconFontFamily"),
+                FontSize = 12,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            glyph.SetResourceReference(TextBlock.ForegroundProperty, i == 0 ? "Md3OnPrimaryContainer" : "Md3OnSecondaryContainer");
+            badge.Content = glyph;
+            Grid.SetColumn(badge, 0);
+            outer.Children.Add(badge);
+
+            var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var top = new Grid();
             var title = new TextBlock
             {
@@ -123,7 +156,9 @@ public partial class CalendarNotificationsWindow : Window
 
             sp.Children.Add(top);
             sp.Children.Add(body);
-            card.Child = sp;
+            Grid.SetColumn(sp, 1);
+            outer.Children.Add(sp);
+            card.Child = outer;
             NotificationsListPanel.Children.Add(card);
         }
     }
@@ -143,21 +178,6 @@ public partial class CalendarNotificationsWindow : Window
             bool isCurrentMonth = cursor.Month == _displayedMonth.Month;
             bool isToday = cursor.Date == today;
 
-            var cell = new Border
-            {
-                Width = 36,
-                Height = 36,
-                CornerRadius = new CornerRadius(18),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 2, 0, 2)
-            };
-
-            if (isToday)
-            {
-                cell.SetResourceReference(Border.BackgroundProperty, "Md3Primary");
-            }
-
             var txt = new TextBlock
             {
                 Text = cursor.Day.ToString(),
@@ -169,8 +189,39 @@ public partial class CalendarNotificationsWindow : Window
             };
             txt.SetResourceReference(TextBlock.ForegroundProperty, isToday ? "Md3OnPrimary" : "Md3OnSurface");
 
-            cell.Child = txt;
-            CalendarDaysGrid.Children.Add(cell);
+            if (isToday)
+            {
+                // Iconic M3 Expressive Cookie9 scalloped badge highlighting today's date
+                var todayBadge = new Controls.Md3ShapeBadge
+                {
+                    Width = 36,
+                    Height = 36,
+                    ShapeKind = Theme.Md3ShapeKind.Cookie9,
+                    HoverRotateDegrees = 20,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 2, 0, 2),
+                    ToolTip = $"Today • {today:dddd, MMMM d}",
+                    Content = txt
+                };
+                todayBadge.SetResourceReference(Controls.Md3ShapeBadge.FillProperty, "Md3Primary");
+                CalendarDaysGrid.Children.Add(todayBadge);
+            }
+            else
+            {
+                var cell = new Border
+                {
+                    Width = 36,
+                    Height = 36,
+                    CornerRadius = new CornerRadius(18),
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 2, 0, 2),
+                    Child = txt
+                };
+                CalendarDaysGrid.Children.Add(cell);
+            }
+
             cursor = cursor.AddDays(1);
         }
     }

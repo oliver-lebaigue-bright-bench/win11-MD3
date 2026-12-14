@@ -72,6 +72,7 @@ public partial class TaskbarTrayWindow : Window
 
             OverflowButton.Width = vertical ? thick : 34;
             OverflowButton.Height = vertical ? 32 : h;
+            OverflowButton.Visibility = layout.ShowOverflowButton ? Visibility.Visible : Visibility.Collapsed;
 
             QuickSettingsButton.Width = vertical ? thick : double.NaN;
             QuickSettingsButton.Height = vertical ? double.NaN : h;
@@ -86,6 +87,7 @@ public partial class TaskbarTrayWindow : Window
             ClockButton.MinWidth = vertical ? 0 : 82;
             ClockButton.Width = vertical ? thick : double.NaN;
             ClockButton.Height = vertical ? double.NaN : h;
+            ClockButton.Visibility = layout.ShowClockButton ? Visibility.Visible : Visibility.Collapsed;
 
             ClockTextStack.HorizontalAlignment = vertical ? HorizontalAlignment.Center : HorizontalAlignment.Right;
             ClockTextStack.Margin = vertical ? new Thickness(2, 4, 2, 10) : new Thickness(8, 0, 14, 0);
@@ -94,6 +96,8 @@ public partial class TaskbarTrayWindow : Window
             DateText.TextAlignment = vertical ? TextAlignment.Center : TextAlignment.Right;
             DateText.FontSize = vertical ? 9.5 : 11;
             DateText.Visibility = layout.ShowDate ? Visibility.Visible : Visibility.Collapsed;
+
+            AnimateChevron(GetRestingChevronAngle());
 
             UpdateClock();
             UpdateLayout();
@@ -235,10 +239,20 @@ public partial class TaskbarTrayWindow : Window
         exitItem.Click += (_, _) => _onExitApp();
         menu.Items.Add(exitItem);
 
-        menu.Opened += (_, _) => AnimateChevron(180);
-        menu.Closed += (_, _) => AnimateChevron(0);
+        double restAngle = GetRestingChevronAngle();
+        double openAngle = restAngle >= 180 ? restAngle - 180 : restAngle + 180;
+        menu.Opened += (_, _) => AnimateChevron(openAngle);
+        menu.Closed += (_, _) => AnimateChevron(restAngle);
         menu.IsOpen = true;
     }
+
+    private double GetRestingChevronAngle() => _layout.Position switch
+    {
+        "Top" => 180,
+        "Left" => 90,
+        "Right" => 270,
+        _ => 0
+    };
 
     private void AnimateChevron(double toAngle)
     {

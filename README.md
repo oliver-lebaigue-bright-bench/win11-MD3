@@ -1,6 +1,6 @@
 # Windows 11 MD3
 
-A safe, user-mode **Windows 11 desktop companion** built in **C# / .NET 10 (WPF)** that reimagines everyday Windows 11 shell surfaces with **Material Design 3** and live **Material You** wallpaper theming—derived directly from the Figma mockup.
+A safe, user-mode **Windows 11 desktop companion** built in **C# / .NET 10 (WPF)** that reimagines everyday Windows 11 shell surfaces with **Material Design 3**, customizable floating taskbars, and live **Material You** wallpaper theming.
 
 ## Why WPF (.NET 10 / `net10.0-windows`)?
 - **Per-pixel transparent floating shell surfaces**: WPF natively supports `AllowsTransparency="True"`, `WindowStyle="None"`, and soft elevation shadows across **three genuinely separate floating taskbar windows** (Weather, centered App Dock, System Tray/Clock), so clicks in the transparent gaps pass directly through to your real desktop and application windows.
@@ -8,15 +8,15 @@ A safe, user-mode **Windows 11 desktop companion** built in **C# / .NET 10 (WPF)
 - **Safe user-mode installability**: Zero admin rights, zero Explorer DLL injection, zero system file patching, zero external NuGet packages, and clean per-user install/uninstall.
 
 ## Features
-- **Dynamic Material You HCT Color Engine**: Reads your active Windows desktop wallpaper (`SPI_GETDESKWALLPAPER` + `TranscodedWallpaper` live watcher), extracts dominant & accent seeds in CAM16/CIE L* HCT color space, and generates full Light and Dark MD3 tonal palettes. Falls back to (and supports locking) the exact **Figma Purple Bloom** palette (`#6750A4`).
+- **Dynamic Material You HCT Color Engine + Manual Schemes**: Reads your active Windows desktop wallpaper (`SPI_GETDESKWALLPAPER` + `TranscodedWallpaper` live watcher), extracts dominant & accent seeds in CAM16/CIE L* HCT color space, and generates full Light and Dark MD3 tonal palettes. Includes **12 curated manual Material Design 3 color schemes** (Lavender Bloom, Ocean Sapphire, Emerald Grove, Sunset Coral, Rose Quartz, Amber Gold, Teal Lagoon, Crimson Velvet, Indigo Night, Sage Moss, Magenta Pulse, and Slate Graphite) as instant manual overrides.
 - **Three Floating Taskbar Pills**: Bottom-left live Weather pill, bottom-center App Dock pill (Start, Search, Task Switcher, MD3 File Manager, real pinned & running Windows apps with active/open indicator bars), and bottom-right System Tray & Clock pill. Automatically hides the normal Windows taskbar (`Shell_TrayWnd` + multi-monitor `Shell_SecondaryTrayWnd`) while active via safe user-mode `ShowWindow` calls and restores it automatically on exit, crash, sign-out, or Restore Windows Defaults (toggleable in Settings).
 - **Start Menu**: Pill search across real installed UWP + Win32 apps, 6×3 Pinned grid with pips pager, A–Z All Apps view with pin/unpin controls, two-column Recommended real recent files, and real user/settings/power footer.
-- **Quick Settings & Calendar**: Two rows of rounded MD3 tiles (real network status, Dynamic You / Figma Purple toggle, real Dark Mode toggle, Battery Saver state, Bluetooth & Accessibility handoffs), real Core Audio master volume slider & mute, DDC/CI brightness slider (with honest fallback to Windows Display Settings when unsupported), live monthly Calendar with working Focus countdown timer, and Notifications card with `Win+N` handoff.
+- **Quick Settings & Calendar**: Two rows of rounded MD3 tiles (real network status, Dynamic You / Manual Scheme toggle, real Dark Mode toggle, Battery Saver state, Bluetooth & Accessibility handoffs), real Core Audio master volume slider & mute, DDC/CI brightness slider (with honest fallback to Windows Display Settings when unsupported), live monthly Calendar with working Focus countdown timer, and Notifications card with `Win+N` handoff.
 - **Optional MD3 File Manager**: Multi-tab file manager with breadcrumbs, real-time search, Quick Access cards, Recent files, folder/file operations, Recycle Bin delete with confirmation, and one-click handoff to native Windows Explorer.
 - **Onboarding & Theme Studio**: Welcome + Theme onboarding wizard with live extracted wallpaper color swatches, plus full recovery via **Restore Windows Defaults** or **Exit Windows 11 MD3**.
 
 ## Typography
-- Configured for `Google Sans Flex` (matching Figma) with automatic fallback to `Segoe UI Variable Text` / `Segoe UI` if `Google Sans Flex` is not installed locally (Google Sans Flex is proprietary to Google). System glyphs use Windows 11's native `Segoe Fluent Icons`.
+- Configured for `Google Sans Flex` with automatic fallback to `Segoe UI Variable Text` / `Segoe UI` if `Google Sans Flex` is not installed locally. System glyphs use Windows 11's native `Segoe Fluent Icons`.
 
 ## Build, Run & Install
 

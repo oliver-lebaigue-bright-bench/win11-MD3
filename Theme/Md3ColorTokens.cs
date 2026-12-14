@@ -11,8 +11,16 @@ public enum Md3ThemeMode
 public enum Md3ColorSource
 {
     DynamicWallpaper,
-    FigmaPurplePreset
+    ManualPreset
 }
+
+public sealed record Md3ColorPreset(
+    string Id,
+    string Name,
+    string SeedHex,
+    string PreviewContainerHex,
+    string PreviewAccentHex
+);
 
 public sealed record Md3ColorScheme(
     string Primary,
@@ -49,7 +57,7 @@ public sealed record Md3ColorScheme(
     string Scrim,
     string StateHover,
     string StatePressed,
-    // Floating shell & panel tokens extracted directly from Figma (FQDhlEGNYBELiz9MI1per3)
+    // Floating shell & panel surface tokens
     string TaskbarSurface,
     string TaskbarDockSurface,
     string ShellSurface,
@@ -61,11 +69,43 @@ public sealed record Md3ColorScheme(
 
 public static class Md3ColorTokens
 {
+    public const string DefaultPresetId = "lavender-bloom";
+
     /// <summary>
-    /// Exact Purple Windows Bloom Light palette extracted from Figma frames:
-    /// Taskbar 239:6516, Start Menu 239:6691, Quick Settings 239:6708, Explorer 239:7352, Onboarding 239:6558.
+    /// Curated Material Design 3 manual color schemes available as overrides to Dynamic Wallpaper theming.
     /// </summary>
-    public static readonly Md3ColorScheme FigmaPurpleLight = new(
+    public static IReadOnlyList<Md3ColorPreset> ManualPresets { get; } =
+    [
+        new("lavender-bloom", "Lavender Bloom", "#6750A4", "#EADDFF", "#7D5260"),
+        new("ocean-sapphire", "Ocean Sapphire", "#1B6EF3", "#D6E3FF", "#4E6892"),
+        new("emerald-grove", "Emerald Grove", "#1D8348", "#C8F7D6", "#3E6B56"),
+        new("sunset-coral", "Sunset Coral", "#D94E34", "#FFDBD2", "#8F5139"),
+        new("rose-quartz", "Rose Quartz", "#C23B72", "#FFD8E6", "#7E5260"),
+        new("amber-gold", "Amber Gold", "#B87503", "#FFDF9E", "#755C30"),
+        new("teal-lagoon", "Teal Lagoon", "#00797F", "#B2F0F4", "#48656A"),
+        new("crimson-velvet", "Crimson Velvet", "#B32638", "#FFDAD9", "#7C5257"),
+        new("indigo-night", "Indigo Night", "#3F51B5", "#DDE1FF", "#5D5C79"),
+        new("sage-moss", "Sage Moss", "#536E48", "#D6F0C8", "#5A6552"),
+        new("magenta-pulse", "Magenta Pulse", "#9C27B0", "#FCD7FF", "#7B5270"),
+        new("slate-graphite", "Slate Graphite", "#526071", "#D6E3F4", "#655E70")
+    ];
+
+    public static Md3ColorPreset FindPreset(string? presetId)
+    {
+        if (!string.IsNullOrWhiteSpace(presetId))
+        {
+            var match = ManualPresets.FirstOrDefault(p =>
+                string.Equals(p.Id, presetId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(p.Name, presetId, StringComparison.OrdinalIgnoreCase));
+            if (match is not null) return match;
+        }
+        return ManualPresets[0];
+    }
+
+    /// <summary>
+    /// Hand-tuned Lavender Bloom Light palette for Material Design 3 shell surfaces.
+    /// </summary>
+    public static readonly Md3ColorScheme LavenderBloomLight = new(
         Primary: "#6750A4",
         OnPrimary: "#FFFFFF",
         PrimaryContainer: "#EADDFF",
@@ -110,10 +150,9 @@ public static class Md3ColorTokens
     );
 
     /// <summary>
-    /// Exact Purple Windows Bloom Dark palette extracted from Figma frames:
-    /// Taskbar 239:6517, Start Menu 239:6687, Quick Settings 239:6710, Theme Dark 239:6638.
+    /// Hand-tuned Lavender Bloom Dark palette for Material Design 3 shell surfaces.
     /// </summary>
-    public static readonly Md3ColorScheme FigmaPurpleDark = new(
+    public static readonly Md3ColorScheme LavenderBloomDark = new(
         Primary: "#D0BCFF",
         OnPrimary: "#211A29",
         PrimaryContainer: "#4F378B",
@@ -157,8 +196,18 @@ public static class Md3ColorTokens
         ShadowColor: "#520B0613"
     );
 
-    public static Md3ColorScheme GetFigmaPreset(Md3ThemeMode mode) =>
-        mode == Md3ThemeMode.Dark ? FigmaPurpleDark : FigmaPurpleLight;
+    public static Md3ColorScheme GetDefaultPreset(Md3ThemeMode mode) =>
+        mode == Md3ThemeMode.Dark ? LavenderBloomDark : LavenderBloomLight;
+
+    public static Md3ColorScheme GetPresetScheme(string? presetId, Md3ThemeMode mode)
+    {
+        var preset = FindPreset(presetId);
+        if (string.Equals(preset.Id, DefaultPresetId, StringComparison.OrdinalIgnoreCase))
+        {
+            return GetDefaultPreset(mode);
+        }
+        return HctColorEngine.GenerateScheme(ColorFromHex(preset.SeedHex), mode);
+    }
 
     public static SolidColorBrush BrushFromHex(string hex)
     {

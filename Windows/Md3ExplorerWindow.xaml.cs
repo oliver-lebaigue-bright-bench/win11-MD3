@@ -325,28 +325,42 @@ public partial class Md3ExplorerWindow : Window
     private void RenderHomeView()
     {
         QuickAccessCardsGrid.Children.Clear();
-        foreach (var q in _quickFolders)
+        Theme.Md3ShapeKind[] qaShapes =
+        [
+            Theme.Md3ShapeKind.Squircle,
+            Theme.Md3ShapeKind.Cookie7,
+            Theme.Md3ShapeKind.Clover4Leaf,
+            Theme.Md3ShapeKind.Sunny,
+            Theme.Md3ShapeKind.Flower,
+            Theme.Md3ShapeKind.Gem
+        ];
+        string[] qaContainerKeys = ["Md3PrimaryContainer", "Md3SecondaryContainer", "Md3TertiaryContainer"];
+        string[] qaOnKeys = ["Md3OnPrimaryContainer", "Md3OnSecondaryContainer", "Md3OnTertiaryContainer"];
+
+        for (int i = 0; i < _quickFolders.Length; i++)
         {
+            var q = _quickFolders[i];
             var cardGrid = new Grid { Margin = new Thickness(14, 12, 14, 12) };
-            cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
+            cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
             cardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var iconBg = new Border
+            var iconBg = new Controls.Md3ShapeBadge
             {
-                Width = 34,
-                Height = 34,
-                CornerRadius = new CornerRadius(10),
+                Width = 38,
+                Height = 38,
+                ShapeKind = qaShapes[i % qaShapes.Length],
+                HoverRotateDegrees = 18,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            iconBg.SetResourceReference(Border.BackgroundProperty, "Md3PrimaryContainer");
-            iconBg.Child = new TextBlock
+            iconBg.SetResourceReference(Controls.Md3ShapeBadge.FillProperty, qaContainerKeys[i % qaContainerKeys.Length]);
+            iconBg.Content = new TextBlock
             {
                 Text = q.Glyph,
                 FontFamily = (FontFamily)FindResource("Md3IconFontFamily"),
                 FontSize = 15,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
-            }.WithResource(TextBlock.ForegroundProperty, "Md3OnPrimaryContainer");
+            }.WithResource(TextBlock.ForegroundProperty, qaOnKeys[i % qaOnKeys.Length]);
             Grid.SetColumn(iconBg, 0);
             cardGrid.Children.Add(iconBg);
 

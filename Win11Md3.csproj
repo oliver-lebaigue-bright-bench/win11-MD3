@@ -7,13 +7,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- WPF entry point requires PerMonitorV2 in app.manifest; suppress WinForms-only WFO0003 analyzer warning -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <RootNamespace>Win11Md3</RootNamespace>
     <AssemblyName>Win11Md3</AssemblyName>
     <ApplicationTitle>Windows 11 MD3</ApplicationTitle>
     <Product>Windows 11 MD3</Product>
     <Company>Windows 11 MD3 Project</Company>
-    <Version>1.0.0</Version>
+    <Version>1.2.0</Version>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <FileVersion>1.2.0.0</FileVersion>
+    <InformationalVersion>1.2.0</InformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 

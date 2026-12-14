@@ -3,16 +3,27 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!--
-        Typography Tokens (derived from Figma node 239:6514).
-        Primary typeface in Figma is Google Sans Flex; if not installed locally
-        (proprietary Google typeface), WPF cleanly falls back to Segoe UI Variable.
-        System icons use Windows 11's native Segoe Fluent Icons font, matching Figma.
+        Typography Tokens.
+        Primary typeface is Google Sans Flex; if not installed locally,
+        WPF cleanly falls back to Segoe UI Variable.
+        System icons use Windows 11's native Segoe Fluent Icons font.
     -->
     <FontFamily x:Key="Md3FontFamily">Google Sans Flex, Segoe UI Variable Text, Segoe UI, Arial</FontFamily>
     <FontFamily x:Key="Md3DisplayFontFamily">Google Sans Flex, Segoe UI Variable Display, Segoe UI, Arial</FontFamily>
     <FontFamily x:Key="Md3IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <!-- Corner Radius Tokens extracted from Figma frames -->
+    <!-- Material 3 & M3 Expressive Shape Scale Tokens -->
+    <CornerRadius x:Key="Md3ShapeNone">0</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeExtraSmall">4</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeSmall">8</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeMedium">12</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeLarge">16</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeLargeIncreased">20</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeExtraLarge">28</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeExtraLargeIncreased">32</CornerRadius>
+    <CornerRadius x:Key="Md3ShapeFull">9999</CornerRadius>
+
+    <!-- Semantic Surface Radius Tokens -->
     <CornerRadius x:Key="Md3RadiusShell">28</CornerRadius>       <!-- Start Menu, Quick Settings, Explorer, Onboarding -->
     <CornerRadius x:Key="Md3RadiusCalendar">24</CornerRadius>    <!-- Calendar / Notification Center -->
     <CornerRadius x:Key="Md3RadiusPill">20</CornerRadius>        <!-- Floating Taskbar clusters, Search box, Buttons -->
@@ -21,7 +32,7 @@
     <CornerRadius x:Key="Md3RadiusTab">12</CornerRadius>         <!-- Explorer active tab, app tile hover -->
     <CornerRadius x:Key="Md3RadiusChip">11</CornerRadius>        <!-- "All apps >" / "More >" pill buttons -->
 
-    <!-- Layout & Sizing Tokens extracted from Figma 1920x1080 baseline -->
+    <!-- Layout & Sizing Tokens -->
     <sys:Double x:Key="Md3TaskbarPillHeight">40</sys:Double>
     <sys:Double x:Key="Md3TaskbarEdgeInsetLeft">12</sys:Double>
     <sys:Double x:Key="Md3TaskbarEdgeInsetRight">16</sys:Double>

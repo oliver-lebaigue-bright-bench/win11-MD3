@@ -111,6 +111,8 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="State" Property="Background" Value="#38FFFFFF" />
+                            <Setter TargetName="Root" Property="CornerRadius" Value="10" />
+                            <Setter TargetName="State" Property="CornerRadius" Value="10" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -196,6 +198,8 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="State" Property="Background" Value="{DynamicResource Md3StatePressed}" />
+                            <Setter TargetName="Root" Property="CornerRadius" Value="9" />
+                            <Setter TargetName="State" Property="CornerRadius" Value="9" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -214,7 +218,7 @@
         </Setter>
     </Style>
 
-    <!-- MD3 Subtle Pill Chip ("All apps >", "More >" with snappy pop) -->
+    <!-- MD3 Subtle Pill Chip ("All apps >", "More >" with snappy pop & M3 press morph) -->
     <Style x:Key="Md3ChipButton" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource Md3FontFamily}" />
         <Setter Property="FontSize" Value="12" />
@@ -233,13 +237,13 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="11"
+                            CornerRadius="13"
                             RenderTransformOrigin="0.5,0.5">
                         <Border.RenderTransform>
                             <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
                         </Border.RenderTransform>
                         <Grid>
-                            <Border x:Name="State" CornerRadius="11" Background="Transparent" />
+                            <Border x:Name="State" CornerRadius="13" Background="Transparent" />
                             <ContentPresenter Margin="{TemplateBinding Padding}"
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
@@ -271,6 +275,8 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="State" Property="Background" Value="{DynamicResource Md3StatePressed}" />
+                            <Setter TargetName="Root" Property="CornerRadius" Value="7" />
+                            <Setter TargetName="State" Property="CornerRadius" Value="7" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -344,6 +350,8 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="State" Property="Background" Value="{DynamicResource Md3StatePressed}" />
+                            <Setter TargetName="Root" Property="CornerRadius" Value="9" />
+                            <Setter TargetName="State" Property="CornerRadius" Value="9" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -417,6 +425,8 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="State" Property="Background" Value="{DynamicResource Md3StatePressed}" />
+                            <Setter TargetName="Root" Property="CornerRadius" Value="11" />
+                            <Setter TargetName="State" Property="CornerRadius" Value="11" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -515,7 +525,7 @@
         </Setter>
     </Style>
 
-    <!-- MD3 Quick Settings Slider (Expressive bouncy thumb pop on hover/drag) -->
+    <!-- MD3 Expressive Slider (Thick pill track + vertical pill handle + stop dot) -->
     <Style x:Key="Md3Slider" TargetType="Slider">
         <Setter Property="Height" Value="32" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -525,17 +535,28 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid VerticalAlignment="Center" Height="32">
-                        <Border Height="4"
-                                CornerRadius="2"
-                                Background="{DynamicResource Md3OutlineVariant}"
-                                VerticalAlignment="Center" />
+                        <!-- Inactive Pill Track + M3 End Stop Dot -->
+                        <Border Height="10"
+                                CornerRadius="5"
+                                Background="{DynamicResource Md3SurfaceContainerHighest}"
+                                BorderBrush="{DynamicResource Md3OutlineVariant}"
+                                BorderThickness="0.6"
+                                VerticalAlignment="Center">
+                            <Ellipse Width="3.5" Height="3.5"
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Center"
+                                     Margin="0,0,4,0"
+                                     Fill="{DynamicResource Md3Primary}"
+                                     Opacity="0.6" />
+                        </Border>
                         <Track x:Name="PART_Track" VerticalAlignment="Center">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4"
-                                                    CornerRadius="2,0,0,2"
+                                            <Border Height="10"
+                                                    CornerRadius="5,2,2,5"
+                                                    Margin="0,0,4,0"
                                                     Background="{DynamicResource Md3Primary}"
                                                     VerticalAlignment="Center" />
                                         </ControlTemplate>
@@ -546,37 +567,43 @@
                                 <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="16" Background="Transparent" />
+                                            <Border Height="20" Background="Transparent" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
                             </Track.IncreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="20" Height="20">
+                                <Thumb Width="14" Height="26">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Grid RenderTransformOrigin="0.5,0.5">
+                                            <Grid Background="Transparent" RenderTransformOrigin="0.5,0.5">
                                                 <Grid.RenderTransform>
                                                     <ScaleTransform x:Name="ThumbScale" ScaleX="1" ScaleY="1" />
                                                 </Grid.RenderTransform>
-                                                <Ellipse Fill="{DynamicResource Md3SurfaceContainerLowest}"
-                                                         Stroke="{DynamicResource Md3OutlineVariant}"
-                                                         StrokeThickness="1" />
-                                                <Ellipse x:Name="InnerDot"
-                                                         Width="12"
-                                                         Height="12"
-                                                         Fill="{DynamicResource Md3Primary}" />
+                                                <!-- Subtle surface halo creates clean M3 handle gap -->
+                                                <Border Width="10" Height="24"
+                                                        CornerRadius="5"
+                                                        Background="{DynamicResource Md3ShellSurface}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
+                                                <!-- Signature M3 Expressive Vertical Pill Handle -->
+                                                <Border x:Name="HandlePill"
+                                                        Width="5" Height="22"
+                                                        CornerRadius="2.5"
+                                                        Background="{DynamicResource Md3Primary}"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center" />
                                             </Grid>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Trigger.EnterActions>
                                                         <BeginStoryboard>
                                                             <Storyboard>
-                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="1.22" Duration="0:0:0.20">
-                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.55" /></DoubleAnimation.EasingFunction>
+                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="1.15" Duration="0:0:0.18">
+                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5" /></DoubleAnimation.EasingFunction>
                                                                 </DoubleAnimation>
-                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="1.22" Duration="0:0:0.20">
-                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.55" /></DoubleAnimation.EasingFunction>
+                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="1.12" Duration="0:0:0.18">
+                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5" /></DoubleAnimation.EasingFunction>
                                                                 </DoubleAnimation>
                                                             </Storyboard>
                                                         </BeginStoryboard>
@@ -594,10 +621,8 @@
                                                     <Trigger.EnterActions>
                                                         <BeginStoryboard>
                                                             <Storyboard>
-                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="1.30" Duration="0:0:0.14">
-                                                                    <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4" /></DoubleAnimation.EasingFunction>
-                                                                </DoubleAnimation>
-                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="1.30" Duration="0:0:0.14">
+                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleX" To="0.78" Duration="0:0:0.12" />
+                                                                <DoubleAnimation Storyboard.TargetName="ThumbScale" Storyboard.TargetProperty="ScaleY" To="1.18" Duration="0:0:0.14">
                                                                     <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4" /></DoubleAnimation.EasingFunction>
                                                                 </DoubleAnimation>
                                                             </Storyboard>
@@ -646,6 +671,15 @@
                                 <Border.RenderTransform>
                                     <TranslateTransform x:Name="ThumbSlide" X="0" />
                                 </Border.RenderTransform>
+                                <TextBlock x:Name="CheckGlyph"
+                                           Text="&#xE73E;"
+                                           FontFamily="{StaticResource Md3IconFontFamily}"
+                                           FontSize="9"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource Md3Primary}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Opacity="0" />
                             </Border>
                         </Grid>
                         <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -655,6 +689,7 @@
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource Md3Primary}" />
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Md3Primary}" />
                             <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource Md3OnPrimary}" />
+                            <Setter TargetName="CheckGlyph" Property="Opacity" Value="1" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -732,7 +767,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="1"
-                            CornerRadius="14"
+                            CornerRadius="18"
                             Padding="{TemplateBinding Padding}"
                             Effect="{StaticResource Md3TaskbarShadow}"
                             RenderTransformOrigin="0.5,0.5">
@@ -778,7 +813,7 @@
                 <ControlTemplate TargetType="MenuItem">
                     <Border x:Name="Border"
                             Background="Transparent"
-                            CornerRadius="8"
+                            CornerRadius="12"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter x:Name="HeaderHost" ContentSource="Header" VerticalAlignment="Center">
                             <ContentPresenter.RenderTransform>

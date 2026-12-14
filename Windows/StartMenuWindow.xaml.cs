@@ -146,7 +146,7 @@ public partial class StartMenuWindow : Window
             PinnedAppsGrid.Children.Add(new Border { Width = 92, Height = 84 });
         }
 
-        // Pips pager (matching Figma I239:6691;61:1544)
+        // Pips pager
         PipsPagerPanel.Children.Clear();
         if (pageCount > 1)
         {
@@ -208,12 +208,43 @@ public partial class StartMenuWindow : Window
 
         foreach (var group in grouped)
         {
-            AllAppsListPanel.Children.Add(new TextBlock
+            var headerRow = new Grid { Margin = new Thickness(8, 10, 8, 4) };
+            headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var letterBadge = new Controls.Md3ShapeBadge
+            {
+                Width = 26,
+                Height = 26,
+                ShapeKind = Theme.Md3ShapeKind.Squircle
+            };
+            letterBadge.SetResourceReference(Controls.Md3ShapeBadge.FillProperty, "Md3SecondaryContainer");
+            var letterText = new TextBlock
             {
                 Text = group.Key,
-                Style = (Style)FindResource("Md3TitleSmall"),
-                Margin = new Thickness(12, 10, 0, 4)
-            });
+                FontFamily = (FontFamily)FindResource("Md3FontFamily"),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            letterText.SetResourceReference(TextBlock.ForegroundProperty, "Md3OnSecondaryContainer");
+            letterBadge.Content = letterText;
+            Grid.SetColumn(letterBadge, 0);
+            headerRow.Children.Add(letterBadge);
+
+            var line = new Border
+            {
+                Height = 1,
+                Margin = new Thickness(10, 0, 4, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Opacity = 0.45
+            };
+            line.SetResourceReference(Border.BackgroundProperty, "Md3OutlineVariant");
+            Grid.SetColumn(line, 1);
+            headerRow.Children.Add(line);
+
+            AllAppsListPanel.Children.Add(headerRow);
 
             foreach (var app in group)
             {
@@ -425,23 +456,23 @@ public partial class StartMenuWindow : Window
             };
         }
 
-        var badge = new Border
+        var badge = new Controls.Md3ShapeBadge
         {
             Width = size,
             Height = size,
-            CornerRadius = new CornerRadius(size * 0.28)
+            ShapeKind = Theme.Md3ShapeKind.Squircle
         };
-        badge.SetResourceReference(Border.BackgroundProperty, "Md3PrimaryContainer");
+        badge.SetResourceReference(Controls.Md3ShapeBadge.FillProperty, "Md3PrimaryContainer");
         var txt = new TextBlock
         {
-            Text = app.Name[..1].ToUpperInvariant(),
+            Text = app.Name.Length > 0 ? app.Name[..1].ToUpperInvariant() : "A",
             FontSize = size * 0.45,
             FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
         txt.SetResourceReference(TextBlock.ForegroundProperty, "Md3OnPrimaryContainer");
-        badge.Child = txt;
+        badge.Content = txt;
         return badge;
     }
 

@@ -192,7 +192,8 @@ public partial class QuickSettingsWindow : Window
         ApplyTileActiveState(DarkModeTileButton, isDark, usePrimaryFill: isDark);
 
         bool isDynamic = Md3ThemeManager.CurrentSource == Md3ColorSource.DynamicWallpaper;
-        PaletteQuickLabel.Text = isDynamic ? "Dynamic" : "Figma";
+        string shortPreset = Md3ThemeManager.CurrentPreset.Name.Split(' ')[0];
+        PaletteQuickLabel.Text = isDynamic ? "Dynamic" : shortPreset;
     }
 
     private static void ApplySplitTileActiveState(Border container, TextBlock icon, Border divider, TextBlock chevron, bool isActive)
@@ -201,6 +202,8 @@ public partial class QuickSettingsWindow : Window
         string borderKey = isActive ? "Md3PrimaryContainer" : "Md3TileRestBorder";
         string fgKey = isActive ? "Md3OnPrimaryContainer" : "Md3OnSurface";
 
+        // M3 Expressive quick-tile shape morph: full Pill (23) when active, softer rounded-rect (14) when resting
+        container.CornerRadius = new CornerRadius(isActive ? 23 : 14);
         container.SetResourceReference(Border.BackgroundProperty, bgKey);
         container.SetResourceReference(Border.BorderBrushProperty, borderKey);
         icon.SetResourceReference(TextBlock.ForegroundProperty, fgKey);
@@ -221,6 +224,13 @@ public partial class QuickSettingsWindow : Window
             tile.SetResourceReference(BackgroundProperty, "Md3TileRestSurface");
             tile.SetResourceReference(ForegroundProperty, "Md3OnSurface");
             tile.SetResourceReference(BorderBrushProperty, "Md3TileRestBorder");
+        }
+
+        // M3 Expressive quick-tile shape morph: full Pill (23) when active, rounded-rect (14) when resting
+        tile.ApplyTemplate();
+        if (tile.Template?.FindName("TileBorder", tile) is Border tileBorder)
+        {
+            tileBorder.CornerRadius = new CornerRadius(isActive ? 23 : 14);
         }
     }
 

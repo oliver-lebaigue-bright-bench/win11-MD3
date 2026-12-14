@@ -68,7 +68,7 @@ namespace Win11Md3.Windows {
                 return;
             }
             _contentLoaded = true;
-            System.Uri resourceLocater = new System.Uri("/Win11Md3;component/windows/taskswitcherwindow.xaml", System.UriKind.Relative);
+            System.Uri resourceLocater = new System.Uri("/Win11Md3;V1.2.0.0;component/windows/taskswitcherwindow.xaml", System.UriKind.Relative);
             
             #line 1 "..\..\..\..\Windows\TaskSwitcherWindow.xaml"
             System.Windows.Application.LoadComponent(this, resourceLocater);

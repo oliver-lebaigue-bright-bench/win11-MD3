@@ -21,6 +21,8 @@ public sealed class DesktopWorkAreaService : IDisposable
     private const uint AbmQueryPos = 0x00000002;
     private const uint AbmSetPos = 0x00000003;
 
+    private const int AbnPosChanged = 0x00000001;
+
     private const uint AbeLeft = 0;
     private const uint AbeTop = 1;
     private const uint AbeRight = 2;
@@ -37,10 +39,16 @@ public sealed class DesktopWorkAreaService : IDisposable
     {
         public required string DeviceName { get; init; }
         public required HwndSource WindowSource { get; init; }
+        public required MonitorInfo Monitor { get; set; }
+        public uint TargetEdge { get; set; }
+        public int DesiredReservePx { get; set; }
         public nint Hwnd => WindowSource.Handle;
         public bool IsRegistered { get; set; }
-        public uint LastEdge { get; set; }
+        public bool IsUpdating { get; set; }
+        public bool IsDisposed { get; private set; }
+        public uint? LastEdge { get; set; }
         public Rectangle LastRect { get; set; }
+        public HwndSourceHook? Hook { get; set; }
 
         public void Unregister()
         {
@@ -52,6 +60,7 @@ public sealed class DesktopWorkAreaService : IDisposable
             };
             SHAppBarMessage(AbmRemove, ref abd);
             IsRegistered = false;
+            LastEdge = null;
             LastRect = Rectangle.Empty;
             lock (s_staticLock)
             {
@@ -61,6 +70,13 @@ public sealed class DesktopWorkAreaService : IDisposable
 
         public void Dispose()
         {
+            if (IsDisposed) return;
+            IsDisposed = true;
+            if (Hook is not null)
+            {
+                WindowSource.RemoveHook(Hook);
+                Hook = null;
+            }
             Unregister();
             WindowSource.Dispose();
         }
@@ -100,7 +116,7 @@ public sealed class DesktopWorkAreaService : IDisposable
     {
         if (_disposed) return;
 
-        if (!layout.ReserveWorkArea)
+        if (!layout.ReserveWorkArea || !layout.HasAnyVisiblePill)
         {
             RestoreWorkAreas();
             return;
@@ -123,130 +139,210 @@ public sealed class DesktopWorkAreaService : IDisposable
             _ => AbeBottom
         };
 
-        foreach (var monitor in activeBarMonitors)
+        // Pass 1: When switching edges (e.g. Top -> Left, Left -> Right), unregister all
+        // bars whose edge changed BEFORE registering on the new edge. Deferring Dispose()
+        // until after new HwndSources are allocated guarantees Windows does not recycle the
+        // exact same HWND handle values, avoiding Explorer's stale per-HWND AppBar cache.
+        var retiredBars = new List<MonitorAppBar>();
+        foreach (var kv in _bars.ToList())
         {
-            if (!_bars.TryGetValue(monitor.DeviceName, out var bar))
+            if (kv.Value.LastEdge.HasValue && kv.Value.LastEdge.Value != targetEdge)
             {
-                bar = CreateMonitorAppBar(monitor.DeviceName);
-                _bars[monitor.DeviceName] = bar;
+                kv.Value.Unregister();
+                retiredBars.Add(kv.Value);
+                _bars.Remove(kv.Key);
             }
+        }
 
-            ApplyAppBarPosition(bar, monitor, targetEdge, layout);
+        // Pass 2: Register / update AppBars on each active monitor for the target edge
+        try
+        {
+            foreach (var monitor in activeBarMonitors)
+            {
+                int desiredReservePx = ComputeReservedThicknessPx(monitor, layout);
+                if (!_bars.TryGetValue(monitor.DeviceName, out var bar))
+                {
+                    bar = CreateMonitorAppBar(monitor, targetEdge, desiredReservePx);
+                    _bars[monitor.DeviceName] = bar;
+                }
+
+                bar.Monitor = monitor;
+                bar.TargetEdge = targetEdge;
+                bar.DesiredReservePx = desiredReservePx;
+
+                ApplyAppBarPosition(bar, monitor, targetEdge, desiredReservePx, forceSetPos: false);
+            }
+        }
+        finally
+        {
+            foreach (var oldBar in retiredBars)
+            {
+                oldBar.Dispose();
+            }
         }
 
         _isActive = _bars.Values.Any(b => b.IsRegistered);
     }
 
-    private MonitorAppBar CreateMonitorAppBar(string deviceName)
+    private static RECT ComputeEdgeRect(Rectangle bounds, uint edge, int thicknessPx) => edge switch
     {
-        var parameters = new HwndSourceParameters($"Win11Md3_AppBar_{deviceName}")
+        AbeLeft => new RECT { Left = bounds.Left, Top = bounds.Top, Right = bounds.Left + thicknessPx, Bottom = bounds.Bottom },
+        AbeRight => new RECT { Left = bounds.Right - thicknessPx, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Bottom },
+        AbeTop => new RECT { Left = bounds.Left, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Top + thicknessPx },
+        _ => new RECT { Left = bounds.Left, Top = bounds.Bottom - thicknessPx, Right = bounds.Right, Bottom = bounds.Bottom }
+    };
+
+    private MonitorAppBar CreateMonitorAppBar(MonitorInfo monitor, uint edge, int desiredReservePx)
+    {
+        var rc = ComputeEdgeRect(monitor.PhysicalBounds, edge, desiredReservePx);
+        var parameters = new HwndSourceParameters($"Win11Md3_AppBar_{monitor.DeviceName}_{edge}")
         {
-            Width = 1,
-            Height = 1,
-            PositionX = -32000,
-            PositionY = -32000,
+            Width = Math.Max(1, rc.Right - rc.Left),
+            Height = Math.Max(1, rc.Bottom - rc.Top),
+            PositionX = rc.Left,
+            PositionY = rc.Top,
             WindowStyle = WsPopup,
             ExtendedWindowStyle = WsExToolWindow | WsExNoActivate
         };
 
         var source = new HwndSource(parameters);
-        return new MonitorAppBar
+        var bar = new MonitorAppBar
         {
-            DeviceName = deviceName,
-            WindowSource = source
+            DeviceName = monitor.DeviceName,
+            WindowSource = source,
+            Monitor = monitor,
+            TargetEdge = edge,
+            DesiredReservePx = desiredReservePx
         };
+
+        // Respond to Explorer's ABN_POSCHANGED notifications (e.g. when Shell_TrayWnd finishes
+        // auto-hide animation or another AppBar changes) by re-confirming our AppBar rect.
+        HwndSourceHook hook = (nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) =>
+        {
+            if (!_disposed && !bar.IsDisposed && (uint)msg == _callbackMsg && wParam.ToInt32() == AbnPosChanged)
+            {
+                if (!bar.IsUpdating && bar.IsRegistered)
+                {
+                    ApplyAppBarPosition(bar, bar.Monitor, bar.TargetEdge, bar.DesiredReservePx, forceSetPos: true);
+                }
+                handled = true;
+            }
+            return nint.Zero;
+        };
+        bar.Hook = hook;
+        source.AddHook(hook);
+
+        return bar;
     }
 
-    private void ApplyAppBarPosition(MonitorAppBar bar, MonitorInfo monitor, uint edge, TaskbarLayoutSettings layout)
+    private void ApplyAppBarPosition(MonitorAppBar bar, MonitorInfo monitor, uint edge, int desiredReservePx, bool forceSetPos)
     {
-        if (bar.Hwnd == nint.Zero) return;
+        if (bar.IsDisposed || bar.Hwnd == nint.Zero || bar.IsUpdating) return;
 
-        Rectangle bounds = monitor.PhysicalBounds;
-        int desiredReservePx = ComputeReservedThicknessPx(monitor, layout);
-
-        // Ensure AppBar is registered before querying position
-        if (!bar.IsRegistered)
+        bar.IsUpdating = true;
+        try
         {
-            var regData = new APPBARDATA
+            Rectangle bounds = monitor.PhysicalBounds;
+
+            // Ensure AppBar is registered before querying position
+            if (!bar.IsRegistered)
+            {
+                var regData = new APPBARDATA
+                {
+                    cbSize = (uint)Marshal.SizeOf<APPBARDATA>(),
+                    hWnd = bar.Hwnd,
+                    uCallbackMessage = _callbackMsg
+                };
+                if (SHAppBarMessage(AbmNew, ref regData) == nint.Zero)
+                {
+                    return;
+                }
+                bar.IsRegistered = true;
+                lock (s_staticLock)
+                {
+                    s_registeredHwnds.Add(bar.Hwnd);
+                }
+            }
+
+            // Ask Explorer where our edge strip fits after accounting for Shell_TrayWnd and any other AppBars
+            int desiredWorkLeft = bounds.Left + desiredReservePx;
+            int desiredWorkTop = bounds.Top + desiredReservePx;
+            int desiredWorkRight = bounds.Right - desiredReservePx;
+            int desiredWorkBottom = bounds.Bottom - desiredReservePx;
+
+            var abd = new APPBARDATA
             {
                 cbSize = (uint)Marshal.SizeOf<APPBARDATA>(),
                 hWnd = bar.Hwnd,
-                uCallbackMessage = _callbackMsg
+                uEdge = edge,
+                rc = ComputeEdgeRect(bounds, edge, desiredReservePx)
             };
-            if (SHAppBarMessage(AbmNew, ref regData) == nint.Zero)
+
+            // Keep the AppBar HWND physically positioned on its target monitor edge so Windows Explorer
+            // always maps MonitorFromWindow(abd.hWnd) to the exact right display on multi-monitor setups.
+            MoveWindow(
+                bar.Hwnd,
+                abd.rc.Left,
+                abd.rc.Top,
+                Math.Max(1, abd.rc.Right - abd.rc.Left),
+                Math.Max(1, abd.rc.Bottom - abd.rc.Top),
+                false);
+
+            SHAppBarMessage(AbmQueryPos, ref abd);
+
+            // Claim only the differential space beyond what Shell_TrayWnd already reserves on that edge
+            int neededExtra = edge switch
+            {
+                AbeLeft => Math.Max(0, desiredWorkLeft - abd.rc.Left),
+                AbeRight => Math.Max(0, abd.rc.Right - desiredWorkRight),
+                AbeTop => Math.Max(0, desiredWorkTop - abd.rc.Top),
+                _ => Math.Max(0, abd.rc.Bottom - desiredWorkBottom)
+            };
+
+            if (neededExtra <= 0)
+            {
+                // Existing reservation (e.g. native taskbar) already covers or exceeds desired thickness
+                bar.Unregister();
+                return;
+            }
+
+            switch (edge)
+            {
+                case AbeLeft:
+                    abd.rc.Right = abd.rc.Left + neededExtra;
+                    break;
+                case AbeRight:
+                    abd.rc.Left = abd.rc.Right - neededExtra;
+                    break;
+                case AbeTop:
+                    abd.rc.Bottom = abd.rc.Top + neededExtra;
+                    break;
+                default:
+                    abd.rc.Top = abd.rc.Bottom - neededExtra;
+                    break;
+            }
+
+            var finalRect = Rectangle.FromLTRB(abd.rc.Left, abd.rc.Top, abd.rc.Right, abd.rc.Bottom);
+            if (!forceSetPos && bar.LastEdge == edge && bar.LastRect == finalRect)
             {
                 return;
             }
-            bar.IsRegistered = true;
-            lock (s_staticLock)
-            {
-                s_registeredHwnds.Add(bar.Hwnd);
-            }
+
+            SHAppBarMessage(AbmSetPos, ref abd);
+            MoveWindow(
+                bar.Hwnd,
+                abd.rc.Left,
+                abd.rc.Top,
+                Math.Max(1, abd.rc.Right - abd.rc.Left),
+                Math.Max(1, abd.rc.Bottom - abd.rc.Top),
+                false);
+            bar.LastEdge = edge;
+            bar.LastRect = Rectangle.FromLTRB(abd.rc.Left, abd.rc.Top, abd.rc.Right, abd.rc.Bottom);
         }
-
-        // Ask Explorer where our edge strip fits after accounting for Shell_TrayWnd and any other AppBars
-        int desiredWorkLeft = bounds.Left + desiredReservePx;
-        int desiredWorkTop = bounds.Top + desiredReservePx;
-        int desiredWorkRight = bounds.Right - desiredReservePx;
-        int desiredWorkBottom = bounds.Bottom - desiredReservePx;
-
-        var abd = new APPBARDATA
+        finally
         {
-            cbSize = (uint)Marshal.SizeOf<APPBARDATA>(),
-            hWnd = bar.Hwnd,
-            uEdge = edge,
-            rc = edge switch
-            {
-                AbeLeft => new RECT { Left = bounds.Left, Top = bounds.Top, Right = desiredWorkLeft, Bottom = bounds.Bottom },
-                AbeRight => new RECT { Left = desiredWorkRight, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Bottom },
-                AbeTop => new RECT { Left = bounds.Left, Top = bounds.Top, Right = bounds.Right, Bottom = desiredWorkTop },
-                _ => new RECT { Left = bounds.Left, Top = desiredWorkBottom, Right = bounds.Right, Bottom = bounds.Bottom }
-            }
-        };
-
-        SHAppBarMessage(AbmQueryPos, ref abd);
-
-        // Claim only the differential space beyond what Shell_TrayWnd already reserves on that edge
-        int neededExtra = edge switch
-        {
-            AbeLeft => Math.Max(0, desiredWorkLeft - abd.rc.Left),
-            AbeRight => Math.Max(0, abd.rc.Right - desiredWorkRight),
-            AbeTop => Math.Max(0, desiredWorkTop - abd.rc.Top),
-            _ => Math.Max(0, abd.rc.Bottom - desiredWorkBottom)
-        };
-
-        if (neededExtra <= 0)
-        {
-            // Existing reservation (e.g. native taskbar) already covers or exceeds desired thickness
-            bar.Unregister();
-            return;
+            bar.IsUpdating = false;
         }
-
-        switch (edge)
-        {
-            case AbeLeft:
-                abd.rc.Right = abd.rc.Left + neededExtra;
-                break;
-            case AbeRight:
-                abd.rc.Left = abd.rc.Right - neededExtra;
-                break;
-            case AbeTop:
-                abd.rc.Bottom = abd.rc.Top + neededExtra;
-                break;
-            default:
-                abd.rc.Top = abd.rc.Bottom - neededExtra;
-                break;
-        }
-
-        var finalRect = Rectangle.FromLTRB(abd.rc.Left, abd.rc.Top, abd.rc.Right, abd.rc.Bottom);
-        if (bar.LastEdge == edge && bar.LastRect == finalRect)
-        {
-            return;
-        }
-
-        SHAppBarMessage(AbmSetPos, ref abd);
-        bar.LastEdge = edge;
-        bar.LastRect = Rectangle.FromLTRB(abd.rc.Left, abd.rc.Top, abd.rc.Right, abd.rc.Bottom);
     }
 
     public void RestoreWorkAreas(bool resizeExistingWindows = true)
@@ -319,4 +415,7 @@ public sealed class DesktopWorkAreaService : IDisposable
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern uint RegisterWindowMessageW(string lpString);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool MoveWindow(nint hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
 }

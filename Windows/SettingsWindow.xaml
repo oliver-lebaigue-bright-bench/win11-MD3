@@ -1,6 +1,7 @@
 <Window x:Class="Win11Md3.Windows.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:Win11Md3.Controls"
         Title="Windows 11 MD3 — Theme Studio &amp; Settings"
         Width="920"
         Height="690"
@@ -30,14 +31,43 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Brand Header -->
-                <StackPanel Grid.Row="0" Margin="8,0,8,20">
-                    <TextBlock Text="Windows 11 MD3"
-                               Style="{StaticResource Md3TitleMedium}"
-                               FontSize="16" />
-                    <TextBlock Text="Theme Studio &amp; Settings"
-                               Style="{StaticResource Md3Caption}"
-                               Margin="0,2,0,0" />
+                <!-- Brand Header with M3 Expressive Clover4Leaf Emblem -->
+                <StackPanel Grid.Row="0" Margin="6,0,6,20">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ctrl:Md3ShapeBadge Width="28" Height="28"
+                                            ShapeKind="Clover4Leaf"
+                                            HoverRotateDegrees="30"
+                                            Fill="{DynamicResource Md3Primary}"
+                                            Margin="0,0,9,0"
+                                            VerticalAlignment="Center">
+                            <TextBlock Text="&#xE790;"
+                                       FontFamily="{StaticResource Md3IconFontFamily}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource Md3OnPrimary}" />
+                        </ctrl:Md3ShapeBadge>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Win11 MD3"
+                                           Style="{StaticResource Md3TitleMedium}"
+                                           FontSize="15.5"
+                                           VerticalAlignment="Center" />
+                                <Border CornerRadius="9"
+                                        Background="{DynamicResource Md3PrimaryContainer}"
+                                        Padding="6,1.5"
+                                        Margin="6,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock x:Name="SidebarVersionText"
+                                               Text="v1.2.0"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Md3OnPrimaryContainer}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="Theme Studio &amp; Settings"
+                                       Style="{StaticResource Md3Caption}"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Navigation Buttons -->
@@ -151,7 +181,7 @@
                             <!-- Color Source buttons -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
                                 <Button x:Name="DynamicBtn" Style="{StaticResource Md3TonalButton}" Content="Dynamic Wallpaper (HCT)" Margin="0,0,8,0" Click="DynamicBtn_Click" />
-                                <Button x:Name="FigmaBtn" Style="{StaticResource Md3OutlinedButton}" Content="Lock Figma Purple Preset" Margin="0,0,8,0" Click="FigmaBtn_Click" />
+                                <Button x:Name="ManualSchemeBtn" Style="{StaticResource Md3OutlinedButton}" Content="Manual Color Scheme" Margin="0,0,8,0" Click="ManualSchemeBtn_Click" />
                                 <Button Style="{StaticResource Md3OutlinedButton}" Content="Rescan Wallpaper" Click="RescanWallpaper_Click" />
                             </StackPanel>
 
@@ -185,17 +215,43 @@
                                     <!-- Candidate extracted seeds from wallpaper -->
                                     <StackPanel x:Name="CandidateSeedsPanel" Orientation="Horizontal" Margin="0,0,0,10" />
 
-                                    <!-- Generated MD3 Tonal Role Preview -->
-                                    <UniformGrid Columns="6" Height="26">
-                                        <Border CornerRadius="6" Margin="0,0,4,0" Background="{DynamicResource Md3Primary}" ToolTip="Primary" />
-                                        <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3PrimaryContainer}" ToolTip="Primary Container" />
-                                        <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3Secondary}" ToolTip="Secondary" />
-                                        <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3Tertiary}" ToolTip="Tertiary" />
-                                        <Border CornerRadius="6" Margin="2,0" Background="{DynamicResource Md3SurfaceContainerHigh}" BorderBrush="{DynamicResource Md3OutlineVariant}" BorderThickness="1" ToolTip="Surface Container High" />
-                                        <Border CornerRadius="6" Margin="4,0,0,0" Background="{DynamicResource Md3InverseSurface}" ToolTip="Inverse Surface" />
+                                    <!-- Generated MD3 Tonal Role Preview (M3 Expressive Shapes) -->
+                                    <UniformGrid Columns="6" Height="36">
+                                        <ctrl:Md3ShapeBadge Width="32" Height="32" ShapeKind="Clover4Leaf" HoverRotateDegrees="22" Fill="{DynamicResource Md3Primary}" ToolTip="Primary" />
+                                        <ctrl:Md3ShapeBadge Width="32" Height="32" ShapeKind="Cookie7" HoverRotateDegrees="22" Fill="{DynamicResource Md3PrimaryContainer}" ToolTip="Primary Container" />
+                                        <ctrl:Md3ShapeBadge Width="32" Height="32" ShapeKind="Sunny" HoverRotateDegrees="26" Fill="{DynamicResource Md3Secondary}" ToolTip="Secondary" />
+                                        <ctrl:Md3ShapeBadge Width="32" Height="32" ShapeKind="Flower" HoverRotateDegrees="22" Fill="{DynamicResource Md3Tertiary}" ToolTip="Tertiary" />
+                                        <ctrl:Md3ShapeBadge Width="32" Height="32" ShapeKind="Gem" HoverRotateDegrees="16" Fill="{DynamicResource Md3SurfaceContainerHigh}" Stroke="{DynamicResource Md3OutlineVariant}" StrokeThickness="1.2" ToolTip="Surface Container High" />
+                                        <ctrl:Md3ShapeBadge Width="32" Height="32" ShapeKind="Squircle" HoverRotateDegrees="12" Fill="{DynamicResource Md3InverseSurface}" ToolTip="Inverse Surface" />
                                     </UniformGrid>
                                 </StackPanel>
                             </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 2: Curated Manual Color Schemes Gallery -->
+                    <Border CornerRadius="20"
+                            Background="{DynamicResource Md3SurfaceContainerLow}"
+                            BorderBrush="{DynamicResource Md3OutlineVariant}"
+                            BorderThickness="1"
+                            Padding="20">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="Manual Color Schemes"
+                                           Style="{StaticResource Md3TitleMedium}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock x:Name="ManualSchemeStatusText"
+                                           Text="12 curated MD3 palettes"
+                                           Style="{StaticResource Md3Caption}"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                            <TextBlock Text="Pick any color scheme below to override Dynamic Wallpaper theming. Your choice persists across sessions and updates."
+                                       Style="{StaticResource Md3Caption}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,14" />
+
+                            <UniformGrid x:Name="ManualSchemesGrid" Columns="3" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -254,7 +310,7 @@
                                                 BorderThickness="0.8"
                                                 Padding="8,0,10,0">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Ellipse Width="12" Height="12" Fill="#FFB830" Margin="0,0,6,0" />
+                                                <ctrl:Md3ShapeBadge Width="14" Height="14" ShapeKind="Sunny" Fill="#FFB830" Margin="0,0,6,0" />
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="72°" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Md3OnSurface}" LineHeight="10" LineStackingStrategy="BlockLineHeight" />
                                                     <TextBlock Text="Sunny" FontSize="8" Foreground="{DynamicResource Md3OnSurfaceVariant}" LineHeight="9" LineStackingStrategy="BlockLineHeight" />
@@ -313,7 +369,7 @@
                                                 BorderThickness="0.8"
                                                 Padding="2,5">
                                             <StackPanel HorizontalAlignment="Center">
-                                                <Ellipse Width="9" Height="9" Fill="#FFB830" Margin="0,0,0,2" />
+                                                <ctrl:Md3ShapeBadge Width="11" Height="11" ShapeKind="Sunny" Fill="#FFB830" Margin="0,0,0,2" />
                                                 <TextBlock Text="72°" FontSize="7.5" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource Md3OnSurface}" />
                                             </StackPanel>
                                         </Border>
@@ -498,7 +554,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Card 5: Visible Modules & Clock Format -->
+                    <!-- Card 5: Panels Toggle -->
                     <Border CornerRadius="20"
                             Background="{DynamicResource Md3SurfaceContainerLow}"
                             BorderBrush="{DynamicResource Md3OutlineVariant}"
@@ -506,7 +562,49 @@
                             Padding="20"
                             Margin="0,0,0,16">
                         <StackPanel>
-                            <TextBlock Text="Visible Elements &amp; Clock"
+                            <TextBlock Text="Panels"
+                                       Style="{StaticResource Md3TitleMedium}"
+                                       Margin="0,0,0,4" />
+                            <TextBlock Text="Toggle each floating taskbar panel and interactive flyout panel independently. Hidden panels can always be re-enabled here or from the Windows notification tray."
+                                       Style="{StaticResource Md3Caption}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,14" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Taskbar Panels" Style="{StaticResource Md3TitleSmall}" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="ShowWeatherPillCheck" Style="{StaticResource Md3Switch}" Content="Weather &amp; Widgets panel" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowDockPillCheck" Style="{StaticResource Md3Switch}" Content="App Dock panel" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowTrayPillCheck" Style="{StaticResource Md3Switch}" Content="System Tray &amp; Clock panel" Click="LayoutToggle_Click" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Flyout Panels" Style="{StaticResource Md3TitleSmall}" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="EnableStartMenuCheck" Style="{StaticResource Md3Switch}" Content="Start Menu panel" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="EnableQuickSettingsCheck" Style="{StaticResource Md3Switch}" Content="Quick Settings panel" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="EnableCalendarCheck" Style="{StaticResource Md3Switch}" Content="Calendar &amp; Notifications panel" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="EnableWidgetsCheck" Style="{StaticResource Md3Switch}" Content="Widgets flyout panel" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="EnableTaskSwitcherCheck" Style="{StaticResource Md3Switch}" Content="Task Switcher panel" Click="LayoutToggle_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 6: Visible Dock & Tray Elements -->
+                    <Border CornerRadius="20"
+                            Background="{DynamicResource Md3SurfaceContainerLow}"
+                            BorderBrush="{DynamicResource Md3OutlineVariant}"
+                            BorderThickness="1"
+                            Padding="20"
+                            Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Dock &amp; Tray Elements"
                                        Style="{StaticResource Md3TitleMedium}"
                                        Margin="0,0,0,14" />
 
@@ -518,16 +616,18 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0">
-                                    <CheckBox x:Name="ShowWeatherPillCheck" Style="{StaticResource Md3Switch}" Content="Weather &amp; Widgets pill" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowStartBtnCheck" Style="{StaticResource Md3Switch}" Content="Start button" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="ShowSearchBtnCheck" Style="{StaticResource Md3Switch}" Content="Search button" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="ShowTaskViewBtnCheck" Style="{StaticResource Md3Switch}" Content="Task View button" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="ShowExplorerBtnCheck" Style="{StaticResource Md3Switch}" Content="MD3 File Manager button" Margin="0,0,0,12" Click="LayoutToggle_Click" />
-                                    <CheckBox x:Name="ShowRunningUnpinnedCheck" Style="{StaticResource Md3Switch}" Content="Show unpinned open apps" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowPinnedAppsCheck" Style="{StaticResource Md3Switch}" Content="Pinned apps" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowRunningUnpinnedCheck" Style="{StaticResource Md3Switch}" Content="Unpinned open apps" Click="LayoutToggle_Click" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2">
-                                    <CheckBox x:Name="ShowTrayPillCheck" Style="{StaticResource Md3Switch}" Content="System Tray &amp; Clock pill" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowOverflowBtnCheck" Style="{StaticResource Md3Switch}" Content="Overflow menu chevron" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="ShowSystemIconsCheck" Style="{StaticResource Md3Switch}" Content="Wi-Fi, Volume &amp; Battery icons" Margin="0,0,0,12" Click="LayoutToggle_Click" />
+                                    <CheckBox x:Name="ShowClockBtnCheck" Style="{StaticResource Md3Switch}" Content="Clock &amp; Calendar button" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="ShowDateCheck" Style="{StaticResource Md3Switch}" Content="Show date under clock" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="Use24HourClockCheck" Style="{StaticResource Md3Switch}" Content="24-hour clock format" Margin="0,0,0,12" Click="LayoutToggle_Click" />
                                     <CheckBox x:Name="ShowClockSecondsCheck" Style="{StaticResource Md3Switch}" Content="Show seconds in clock" Click="LayoutToggle_Click" />
@@ -632,7 +732,7 @@
                                 <Grid>
                                     <StackPanel Margin="0,0,160,0">
                                         <TextBlock Text="Native Windows Taskbar Behavior" Style="{StaticResource Md3TitleSmall}" />
-                                        <TextBlock Text="Windows 11 MD3 hides the normal Windows taskbar while active using standard user-mode ShowWindow calls (no Explorer patching) and restores it automatically when you exit or restore defaults."
+                                        <TextBlock Text="Windows 11 MD3 hides the normal Windows taskbar and releases its reserved bottom spacing while active using standard user-mode Windows AppBar &amp; ShowWindow APIs (no Explorer patching), then automatically restores your original taskbar state when you exit or restore defaults."
                                                    Style="{StaticResource Md3Caption}"
                                                    TextWrapping="Wrap"
                                                    Margin="0,4,0,0" />
@@ -676,6 +776,46 @@
                                         Click="ExitApp_Click" />
                             </StackPanel>
                         </StackPanel>
+                    </Border>
+
+                    <!-- Card: About & Version Metadata -->
+                    <Border CornerRadius="20"
+                            Background="{DynamicResource Md3SurfaceContainerLow}"
+                            BorderBrush="{DynamicResource Md3OutlineVariant}"
+                            BorderThickness="1"
+                            Padding="20"
+                            Margin="0,16,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="About Windows 11 MD3"
+                                           Style="{StaticResource Md3TitleMedium}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock x:Name="AboutVersionLineText"
+                                           Text="v1.2.0 • Config schema v3"
+                                           Style="{StaticResource Md3BodySmall}" />
+                                <TextBlock x:Name="AboutRuntimeText"
+                                           Text=".NET 10 (WPF)"
+                                           Style="{StaticResource Md3Caption}"
+                                           Margin="0,3,0,0" />
+                            </StackPanel>
+
+                            <Border Grid.Column="1"
+                                    CornerRadius="12"
+                                    Background="{DynamicResource Md3PrimaryContainer}"
+                                    Padding="12,6"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="AboutVersionBadgeText"
+                                           Text="v1.2.0"
+                                           FontWeight="SemiBold"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource Md3OnPrimaryContainer}" />
+                            </Border>
+                        </Grid>
                     </Border>
                 </StackPanel>
 

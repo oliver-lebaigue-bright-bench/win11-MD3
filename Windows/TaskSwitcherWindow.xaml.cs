@@ -85,23 +85,57 @@ public partial class TaskSwitcherWindow : Window
             return;
         }
 
-        foreach (var win in list)
+        for (int i = 0; i < list.Count; i++)
         {
-            WindowsListPanel.Children.Add(CreateWindowRow(win));
+            WindowsListPanel.Children.Add(CreateWindowRow(list[i], isFirst: i == 0, isLast: i == list.Count - 1));
         }
     }
 
-    private UIElement CreateWindowRow(RunningWindowInfo win)
+    private UIElement CreateWindowRow(RunningWindowInfo win, bool isFirst, bool isLast)
     {
-        var row = new Grid { Height = 48, Margin = new Thickness(0, 2, 0, 2) };
+        double topR = isFirst ? 18 : 6;
+        double botR = isLast ? 18 : 6;
+
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(topR, topR, botR, botR),
+            Margin = new Thickness(0, 0, 0, isLast ? 0 : 3),
+            Padding = new Thickness(6, 4, 6, 4)
+        };
+        card.SetResourceReference(Border.BackgroundProperty, win.IsForeground ? "Md3PrimaryContainer" : "Md3SurfaceContainerHigh");
+
+        var row = new Grid { Height = 46 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var content = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+        // M3 Expressive Squircle / Cookie7 icon frame
+        var iconFrame = new Controls.Md3ShapeBadge
+        {
+            Width = 34,
+            Height = 34,
+            ShapeKind = win.IsForeground ? Theme.Md3ShapeKind.Cookie7 : Theme.Md3ShapeKind.Squircle,
+            Margin = new Thickness(0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        iconFrame.SetResourceReference(Controls.Md3ShapeBadge.FillProperty, win.IsForeground ? "Md3SurfaceContainerLowest" : "Md3SurfaceContainerHighest");
         if (win.Icon is not null)
         {
-            content.Children.Add(new Image { Source = win.Icon, Width = 22, Height = 22, Margin = new Thickness(0, 0, 12, 0) });
+            iconFrame.Content = new Image { Source = win.Icon, Width = 20, Height = 20 };
         }
+        else
+        {
+            var fallback = new TextBlock
+            {
+                Text = win.ProcessName.Length > 0 ? win.ProcessName[..1].ToUpperInvariant() : "W",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold
+            };
+            fallback.SetResourceReference(TextBlock.ForegroundProperty, "Md3OnSurface");
+            iconFrame.Content = fallback;
+        }
+        content.Children.Add(iconFrame);
 
         var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var title = new TextBlock
@@ -110,16 +144,16 @@ public partial class TaskSwitcherWindow : Window
             FontSize = 13,
             FontWeight = win.IsForeground ? FontWeights.SemiBold : FontWeights.Normal,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 360
+            MaxWidth = 340
         };
-        title.SetResourceReference(TextBlock.ForegroundProperty, "Md3OnSurface");
+        title.SetResourceReference(TextBlock.ForegroundProperty, win.IsForeground ? "Md3OnPrimaryContainer" : "Md3OnSurface");
 
         var proc = new TextBlock
         {
             Text = win.IsMinimized ? $"{win.ProcessName} • Minimized" : win.ProcessName,
             FontSize = 11
         };
-        proc.SetResourceReference(TextBlock.ForegroundProperty, "Md3OnSurfaceVariant");
+        proc.SetResourceReference(TextBlock.ForegroundProperty, win.IsForeground ? "Md3OnPrimaryContainer" : "Md3OnSurfaceVariant");
 
         textStack.Children.Add(title);
         textStack.Children.Add(proc);
@@ -128,7 +162,7 @@ public partial class TaskSwitcherWindow : Window
         var focusBtn = new Button
         {
             Style = (Style)FindResource("Md3SubtleTileButton"),
-            Padding = new Thickness(10, 4, 10, 4),
+            Padding = new Thickness(6, 4, 10, 4),
             HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left,
             Content = content
         };
@@ -165,7 +199,8 @@ public partial class TaskSwitcherWindow : Window
         Grid.SetColumn(closeBtn, 1);
         row.Children.Add(closeBtn);
 
-        return row;
+        card.Child = row;
+        return card;
     }
 
     private void OpenNativeTaskView_Click(object sender, RoutedEventArgs e)

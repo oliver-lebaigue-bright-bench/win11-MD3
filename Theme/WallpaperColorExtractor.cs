@@ -33,7 +33,7 @@ public sealed class WallpaperColorExtractor : IDisposable
         null,
         (Color)ColorConverter.ConvertFromString("#6750A4"),
         [(Color)ColorConverter.ConvertFromString("#6750A4")],
-        "Using Figma Purple Bloom fallback"
+        "Using Lavender Bloom fallback"
     );
 
     public void StartMonitoring()
@@ -127,15 +127,15 @@ public sealed class WallpaperColorExtractor : IDisposable
 
     public static WallpaperExtractionResult ExtractFromPath(string? path)
     {
-        var figmaFallback = (Color)ColorConverter.ConvertFromString("#6750A4");
+        var defaultFallback = (Color)ColorConverter.ConvertFromString("#6750A4");
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
             return new WallpaperExtractionResult(
                 false,
                 path,
-                figmaFallback,
-                [figmaFallback],
-                "Active wallpaper file unavailable; using Figma Purple Bloom fallback."
+                defaultFallback,
+                [defaultFallback],
+                "Active wallpaper file unavailable; using Lavender Bloom fallback."
             );
         }
 
@@ -164,9 +164,9 @@ public sealed class WallpaperColorExtractor : IDisposable
                 return new WallpaperExtractionResult(
                     true,
                     path,
-                    figmaFallback,
-                    [figmaFallback],
-                    $"Wallpaper is near-neutral ({Path.GetFileName(path)}); blended with Figma accent."
+                    defaultFallback,
+                    [defaultFallback],
+                    $"Wallpaper is near-neutral ({Path.GetFileName(path)}); blended with Lavender Bloom accent."
                 );
             }
 
@@ -183,9 +183,9 @@ public sealed class WallpaperColorExtractor : IDisposable
             return new WallpaperExtractionResult(
                 false,
                 path,
-                figmaFallback,
-                [figmaFallback],
-                $"Could not decode wallpaper ({ex.Message}); using Figma Purple Bloom fallback."
+                defaultFallback,
+                [defaultFallback],
+                $"Could not decode wallpaper ({ex.Message}); using Lavender Bloom fallback."
             );
         }
     }

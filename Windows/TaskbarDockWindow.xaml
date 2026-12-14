@@ -109,7 +109,7 @@
                                Foreground="{DynamicResource Md3OnSurface}" />
                 </Button>
 
-                <!-- Task View / Window Switcher Button (dual overlapping squares matching Figma I239:6516;634:6381) -->
+                <!-- Task View / Window Switcher Button (dual overlapping squares) -->
                 <Button x:Name="TaskViewButton"
                         Style="{StaticResource Md3IconButton}"
                         Margin="4,0,0,0"

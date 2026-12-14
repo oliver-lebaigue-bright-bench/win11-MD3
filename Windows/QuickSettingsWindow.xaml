@@ -160,7 +160,7 @@
                                         ToolTip="Shows live Airplane Mode state; opens Windows Airplane Mode settings">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border CornerRadius="16"
+                                            <Border x:Name="TileBorder" CornerRadius="14"
                                                     Background="{TemplateBinding Background}"
                                                     BorderBrush="{TemplateBinding BorderBrush}"
                                                     BorderThickness="1">
@@ -190,7 +190,7 @@
                                         ToolTip="Toggle Windows Battery Saver (on battery) or open Power &amp; Battery Settings">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border CornerRadius="16"
+                                            <Border x:Name="TileBorder" CornerRadius="14"
                                                     Background="{TemplateBinding Background}"
                                                     BorderBrush="{TemplateBinding BorderBrush}"
                                                     BorderThickness="1">
@@ -220,7 +220,7 @@
                                         ToolTip="Toggle Windows 11 &amp; MD3 Dark / Light Mode">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border CornerRadius="16"
+                                            <Border x:Name="TileBorder" CornerRadius="14"
                                                     Background="{TemplateBinding Background}"
                                                     BorderBrush="{TemplateBinding BorderBrush}"
                                                     BorderThickness="1">
@@ -246,7 +246,7 @@
                             <StackPanel HorizontalAlignment="Center" Margin="0,0,0,6">
                                 <Border x:Name="AccessibilityTileContainer"
                                         Width="96" Height="46"
-                                        CornerRadius="16"
+                                        CornerRadius="14"
                                         Background="{DynamicResource Md3TileRestSurface}"
                                         BorderBrush="{DynamicResource Md3TileRestBorder}"
                                         BorderThickness="1">
@@ -406,7 +406,7 @@
                                         Height="26"
                                         Margin="0,0,6,0"
                                         Click="DynamicColorChip_Click"
-                                        ToolTip="Switch between Dynamic Wallpaper (Material You) and Figma Purple preset">
+                                        ToolTip="Switch between Dynamic Wallpaper (Material You) and Manual Color Scheme">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="&#xE790;"
                                                    FontFamily="{StaticResource Md3IconFontFamily}"

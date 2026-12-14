@@ -13,7 +13,7 @@ public partial class SettingsWindow : Window
 {
     private readonly SettingsService _settings;
     private readonly Action<string> _onSetThemeModeSetting;
-    private readonly Action<Md3ColorSource, Color?> _onSetColorSource;
+    private readonly Action<Md3ColorSource, Color?, string?> _onSetColorSource;
     private readonly Action _onRescanWallpaper;
     private readonly Action<bool> _onHideNativeTaskbarChanged;
     private readonly Action<bool> _onShowOnAllMonitorsChanged;
@@ -28,7 +28,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(
         SettingsService settings,
         Action<string> onSetThemeModeSetting,
-        Action<Md3ColorSource, Color?> onSetColorSource,
+        Action<Md3ColorSource, Color?, string?> onSetColorSource,
         Action onRescanWallpaper,
         Action<bool> onHideNativeTaskbarChanged,
         Action<bool> onShowOnAllMonitorsChanged,
@@ -142,7 +142,7 @@ public partial class SettingsWindow : Window
 
         bool isDynamic = Md3ThemeManager.CurrentSource == Md3ColorSource.DynamicWallpaper;
         DynamicBtn.Style = (Style)FindResource(isDynamic ? "Md3TonalButton" : "Md3OutlinedButton");
-        FigmaBtn.Style = (Style)FindResource(!isDynamic ? "Md3TonalButton" : "Md3OutlinedButton");
+        ManualSchemeBtn.Style = (Style)FindResource(!isDynamic ? "Md3TonalButton" : "Md3OutlinedButton");
 
         var wp = Md3ThemeManager.LastWallpaperResult;
         var thumb = WallpaperColorExtractor.LoadThumbnail(wp?.WallpaperPath, 260);
@@ -151,7 +151,11 @@ public partial class SettingsWindow : Window
         WallpaperPathText.Text = wp?.WallpaperPath ?? "No active wallpaper path reported";
         PaletteSummaryText.Text = isDynamic
             ? $"Active Dynamic Seed: {HctColorEngine.ToHex(Md3ThemeManager.CurrentSeedColor)} ({Md3ThemeManager.CurrentMode} mode)"
-            : $"Locked to Figma Purple Bloom preset (#6750A4, {Md3ThemeManager.CurrentMode} mode)";
+            : $"Manual Scheme: {Md3ThemeManager.CurrentPreset.Name} ({Md3ThemeManager.CurrentPreset.SeedHex}, {Md3ThemeManager.CurrentMode} mode)";
+
+        ManualSchemeStatusText.Text = isDynamic
+            ? $"{Md3ColorTokens.ManualPresets.Count} palettes available (Dynamic active)"
+            : $"Active override: {Md3ThemeManager.CurrentPreset.Name}";
 
         CandidateSeedsPanel.Children.Clear();
         if (wp is not null && wp.CandidateSeeds.Count > 0)
@@ -180,10 +184,132 @@ public partial class SettingsWindow : Window
                 swatch.Click += (_, _) =>
                 {
                     Md3Animations.AnimatePopBounce(swatch, 1.24);
-                    _onSetColorSource(Md3ColorSource.DynamicWallpaper, c);
+                    _onSetColorSource(Md3ColorSource.DynamicWallpaper, c, null);
                 };
                 CandidateSeedsPanel.Children.Add(swatch);
             }
+        }
+
+        RebuildManualSchemesGrid(!isDynamic);
+    }
+
+    private void RebuildManualSchemesGrid(bool manualModeActive)
+    {
+        ManualSchemesGrid.Children.Clear();
+
+        Md3ShapeKind[] presetShapes =
+        [
+            Md3ShapeKind.Cookie7,
+            Md3ShapeKind.Clover4Leaf,
+            Md3ShapeKind.Sunny,
+            Md3ShapeKind.Cookie9,
+            Md3ShapeKind.Flower,
+            Md3ShapeKind.Gem,
+            Md3ShapeKind.Squircle,
+            Md3ShapeKind.Cookie6,
+            Md3ShapeKind.SoftBurst,
+            Md3ShapeKind.Cookie4,
+            Md3ShapeKind.Clover8Leaf,
+            Md3ShapeKind.VerySunny
+        ];
+
+        for (int i = 0; i < Md3ColorTokens.ManualPresets.Count; i++)
+        {
+            var p = Md3ColorTokens.ManualPresets[i];
+            var shapeKind = presetShapes[i % presetShapes.Length];
+            bool selected = manualModeActive &&
+                            string.Equals(Md3ThemeManager.CurrentPresetId, p.Id, StringComparison.OrdinalIgnoreCase);
+
+            var card = new Border
+            {
+                // M3 Expressive selected-card shape morph (pill-soft 22 when active, 14 when resting)
+                CornerRadius = new CornerRadius(selected ? 22 : 14),
+                BorderThickness = new Thickness(selected ? 2 : 1),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 8, 8),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            card.SetResourceReference(Border.BackgroundProperty, selected ? "Md3SurfaceContainerHighest" : "Md3SurfaceContainerHigh");
+            card.SetResourceReference(Border.BorderBrushProperty, selected ? "Md3Primary" : "Md3OutlineVariant");
+
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            // 3-tone Material You M3 Expressive clipped shape swatch
+            var swatchHost = new Controls.Md3ShapeBadge
+            {
+                Width = 34,
+                Height = 34,
+                ShapeKind = shapeKind,
+                ClipContent = true,
+                HoverRotateDegrees = 22,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var swatchGrid = new Grid();
+            swatchGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            swatchGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            swatchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            swatchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var topHalf = new Border { Background = Md3ColorTokens.BrushFromHex(p.SeedHex) };
+            Grid.SetRow(topHalf, 0);
+            Grid.SetColumnSpan(topHalf, 2);
+            var botLeft = new Border { Background = Md3ColorTokens.BrushFromHex(p.PreviewContainerHex) };
+            Grid.SetRow(botLeft, 1);
+            Grid.SetColumn(botLeft, 0);
+            var botRight = new Border { Background = Md3ColorTokens.BrushFromHex(p.PreviewAccentHex) };
+            Grid.SetRow(botRight, 1);
+            Grid.SetColumn(botRight, 1);
+            swatchGrid.Children.Add(topHalf);
+            swatchGrid.Children.Add(botLeft);
+            swatchGrid.Children.Add(botRight);
+            swatchHost.Content = swatchGrid;
+            Grid.SetColumn(swatchHost, 0);
+            row.Children.Add(swatchHost);
+
+            var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            textStack.Children.Add(new TextBlock
+            {
+                Text = p.Name,
+                Style = (Style)FindResource("Md3BodySmall"),
+                FontWeight = selected ? FontWeights.SemiBold : FontWeights.Medium,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            textStack.Children.Add(new TextBlock
+            {
+                Text = p.SeedHex,
+                Style = (Style)FindResource("Md3Caption"),
+                FontSize = 10.5
+            });
+            Grid.SetColumn(textStack, 1);
+            row.Children.Add(textStack);
+
+            if (selected)
+            {
+                var check = new TextBlock
+                {
+                    Text = "\uE73E",
+                    FontFamily = (FontFamily)FindResource("Md3IconFontFamily"),
+                    FontSize = 12,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(6, 0, 0, 0)
+                };
+                check.SetResourceReference(TextBlock.ForegroundProperty, "Md3Primary");
+                Grid.SetColumn(check, 2);
+                row.Children.Add(check);
+            }
+
+            card.Child = row;
+            Md3Animations.AttachPlayfulHover(card, hoverScale: 1.03, pressScale: 0.96, hoverLiftY: -1.5);
+            card.MouseLeftButtonUp += (_, _) =>
+            {
+                Md3Animations.AnimatePopBounce(card, 1.06);
+                _onSetColorSource(Md3ColorSource.ManualPreset, null, p.Id);
+            };
+            ManualSchemesGrid.Children.Add(card);
         }
     }
 
@@ -222,13 +348,25 @@ public partial class SettingsWindow : Window
         IconSpacingValueText.Text = $"{layout.IconSpacing:0} px";
 
         ShowWeatherPillCheck.IsChecked = layout.ShowWeatherPill;
-        ReserveWorkAreaCheck.IsChecked = layout.ReserveWorkArea;
+        ShowDockPillCheck.IsChecked = layout.ShowDockPill;
         ShowTrayPillCheck.IsChecked = layout.ShowTrayPill;
+        ReserveWorkAreaCheck.IsChecked = layout.ReserveWorkArea;
+
+        EnableStartMenuCheck.IsChecked = layout.EnableStartMenuPanel;
+        EnableQuickSettingsCheck.IsChecked = layout.EnableQuickSettingsPanel;
+        EnableCalendarCheck.IsChecked = layout.EnableCalendarPanel;
+        EnableWidgetsCheck.IsChecked = layout.EnableWidgetsPanel;
+        EnableTaskSwitcherCheck.IsChecked = layout.EnableTaskSwitcherPanel;
+
+        ShowStartBtnCheck.IsChecked = layout.ShowStartButton;
         ShowSearchBtnCheck.IsChecked = layout.ShowSearchButton;
         ShowTaskViewBtnCheck.IsChecked = layout.ShowTaskViewButton;
         ShowExplorerBtnCheck.IsChecked = layout.ShowExplorerButton;
+        ShowPinnedAppsCheck.IsChecked = layout.ShowPinnedApps;
         ShowRunningUnpinnedCheck.IsChecked = layout.ShowRunningUnpinnedApps;
+        ShowOverflowBtnCheck.IsChecked = layout.ShowOverflowButton;
         ShowSystemIconsCheck.IsChecked = layout.ShowSystemIcons;
+        ShowClockBtnCheck.IsChecked = layout.ShowClockButton;
         ShowDateCheck.IsChecked = layout.ShowDate;
         Use24HourClockCheck.IsChecked = layout.Use24HourClock;
         ShowClockSecondsCheck.IsChecked = layout.ShowClockSeconds;
@@ -248,11 +386,11 @@ public partial class SettingsWindow : Window
             string key = layout.DockSectionOrder[i];
             (string glyph, string label, bool isEnabled) = key switch
             {
-                "Start" => ("\uE80F", "Start", true),
+                "Start" => ("\uE80F", "Start", layout.ShowStartButton),
                 "Search" => ("\uE721", "Search", layout.ShowSearchButton),
                 "TaskView" => ("\uE7C4", "Task View", layout.ShowTaskViewButton),
                 "Explorer" => ("\uE8B7", "Files", layout.ShowExplorerButton),
-                _ => ("\uE71D", "Apps", true)
+                _ => ("\uE71D", "Apps", layout.ShowPinnedApps || layout.ShowRunningUnpinnedApps)
             };
 
             var chip = new Border
@@ -366,8 +504,10 @@ public partial class SettingsWindow : Window
             PreviewVertTrayPill.CornerRadius = new CornerRadius(scaledRad);
             PreviewVertTrayPill.VerticalAlignment = layout.SwapSidePills ? VerticalAlignment.Top : VerticalAlignment.Bottom;
             PreviewVertTrayIcon.Visibility = layout.ShowSystemIcons ? Visibility.Visible : Visibility.Collapsed;
+            PreviewVertClockText.Visibility = layout.ShowClockButton ? Visibility.Visible : Visibility.Collapsed;
             PreviewVertClockText.Text = layout.Use24HourClock ? now.ToString("HH:mm") : now.ToString("h:mm");
 
+            PreviewVertDockPill.Visibility = layout.ShowDockPill ? Visibility.Visible : Visibility.Collapsed;
             PreviewVertDockPill.Width = scaledW;
             PreviewVertDockPill.CornerRadius = new CornerRadius(scaledRad);
 
@@ -392,9 +532,11 @@ public partial class SettingsWindow : Window
             bool vAnyBefore = false;
             foreach (var section in layout.DockSectionOrder)
             {
+                if (section == "Start" && !layout.ShowStartButton) continue;
                 if (section == "Search" && !layout.ShowSearchButton) continue;
                 if (section == "TaskView" && !layout.ShowTaskViewButton) continue;
                 if (section == "Explorer" && !layout.ShowExplorerButton) continue;
+                if (section == "Apps" && !layout.ShowPinnedApps && !layout.ShowRunningUnpinnedApps) continue;
 
                 if (section == "Apps")
                 {
@@ -476,7 +618,8 @@ public partial class SettingsWindow : Window
         PreviewTrayPill.HorizontalAlignment = layout.SwapSidePills ? HorizontalAlignment.Left : HorizontalAlignment.Right;
 
         PreviewTrayIcons.Visibility = layout.ShowSystemIcons ? Visibility.Visible : Visibility.Collapsed;
-        PreviewDateText.Visibility = layout.ShowDate ? Visibility.Visible : Visibility.Collapsed;
+        PreviewClockText.Visibility = layout.ShowClockButton ? Visibility.Visible : Visibility.Collapsed;
+        PreviewDateText.Visibility = (layout.ShowClockButton && layout.ShowDate) ? Visibility.Visible : Visibility.Collapsed;
         PreviewClockText.Text = (layout.Use24HourClock, layout.ShowClockSeconds) switch
         {
             (true, true) => now.ToString("HH:mm:ss"),
@@ -485,6 +628,7 @@ public partial class SettingsWindow : Window
             _ => now.ToString("h:mm tt")
         };
 
+        PreviewDockPill.Visibility = layout.ShowDockPill ? Visibility.Visible : Visibility.Collapsed;
         PreviewDockPill.Height = scaledHeight;
         PreviewDockPill.CornerRadius = new CornerRadius(scaledRadius);
 
@@ -509,9 +653,11 @@ public partial class SettingsWindow : Window
         bool anyBefore = false;
         foreach (var section in layout.DockSectionOrder)
         {
+            if (section == "Start" && !layout.ShowStartButton) continue;
             if (section == "Search" && !layout.ShowSearchButton) continue;
             if (section == "TaskView" && !layout.ShowTaskViewButton) continue;
             if (section == "Explorer" && !layout.ShowExplorerButton) continue;
+            if (section == "Apps" && !layout.ShowPinnedApps && !layout.ShowRunningUnpinnedApps) continue;
 
             if (section == "Apps")
             {
@@ -585,6 +731,13 @@ public partial class SettingsWindow : Window
 
     private void RefreshConfigStatus()
     {
+        SidebarVersionText.Text = AppVersionInfo.DisplayVersion;
+        AboutVersionBadgeText.Text = AppVersionInfo.DisplayVersion;
+        AboutVersionLineText.Text = _settings.PreviousAppVersion is { Length: > 0 } prev
+            ? $"{AppVersionInfo.FullVersionLine} • Upgraded from v{prev}"
+            : AppVersionInfo.FullVersionLine;
+        AboutRuntimeText.Text = $"{AppVersionInfo.RuntimeSummary} • Config: {_settings.SettingsFilePath}";
+
         ConfigPathText.Text = _settings.SettingsFilePath;
         if (_settings.LastSavedUtc is DateTime savedUtc)
         {
@@ -625,12 +778,13 @@ public partial class SettingsWindow : Window
 
     private static ControlTemplate CreateSwatchTemplate(Color color, bool selected)
     {
-        var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
-        border.SetValue(Border.BackgroundProperty, new SolidColorBrush(color));
-        border.SetValue(Border.BorderThicknessProperty, new Thickness(selected ? 2.5 : 1));
-        border.SetValue(Border.BorderBrushProperty, selected ? Brushes.White : new SolidColorBrush(Color.FromArgb(90, 0, 0, 0)));
-        return new ControlTemplate(typeof(Button)) { VisualTree = border };
+        var path = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+        path.SetValue(System.Windows.Shapes.Path.DataProperty, Md3Shapes.GetUnitGeometry(Md3ShapeKind.Cookie6));
+        path.SetValue(System.Windows.Shapes.Path.StretchProperty, Stretch.Uniform);
+        path.SetValue(System.Windows.Shapes.Shape.FillProperty, new SolidColorBrush(color));
+        path.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, selected ? 2.2 : 0.8);
+        path.SetValue(System.Windows.Shapes.Shape.StrokeProperty, selected ? Brushes.White : new SolidColorBrush(Color.FromArgb(80, 0, 0, 0)));
+        return new ControlTemplate(typeof(Button)) { VisualTree = path };
     }
 
     // --- Navigation Handlers ---
@@ -642,8 +796,8 @@ public partial class SettingsWindow : Window
     private void LightBtn_Click(object sender, RoutedEventArgs e) => _onSetThemeModeSetting("Light");
     private void DarkBtn_Click(object sender, RoutedEventArgs e) => _onSetThemeModeSetting("Dark");
     private void SystemBtn_Click(object sender, RoutedEventArgs e) => _onSetThemeModeSetting("System");
-    private void DynamicBtn_Click(object sender, RoutedEventArgs e) => _onSetColorSource(Md3ColorSource.DynamicWallpaper, null);
-    private void FigmaBtn_Click(object sender, RoutedEventArgs e) => _onSetColorSource(Md3ColorSource.FigmaPurplePreset, null);
+    private void DynamicBtn_Click(object sender, RoutedEventArgs e) => _onSetColorSource(Md3ColorSource.DynamicWallpaper, null, null);
+    private void ManualSchemeBtn_Click(object sender, RoutedEventArgs e) => _onSetColorSource(Md3ColorSource.ManualPreset, null, _settings.Current.ManualPresetId);
     private void RescanWallpaper_Click(object sender, RoutedEventArgs e) => _onRescanWallpaper();
 
     // --- Taskbar Layout Handlers ---
@@ -736,12 +890,24 @@ public partial class SettingsWindow : Window
         var layout = _settings.Current.TaskbarLayout;
         layout.ReserveWorkArea = ReserveWorkAreaCheck.IsChecked == true;
         layout.ShowWeatherPill = ShowWeatherPillCheck.IsChecked == true;
+        layout.ShowDockPill = ShowDockPillCheck.IsChecked == true;
         layout.ShowTrayPill = ShowTrayPillCheck.IsChecked == true;
+
+        layout.EnableStartMenuPanel = EnableStartMenuCheck.IsChecked == true;
+        layout.EnableQuickSettingsPanel = EnableQuickSettingsCheck.IsChecked == true;
+        layout.EnableCalendarPanel = EnableCalendarCheck.IsChecked == true;
+        layout.EnableWidgetsPanel = EnableWidgetsCheck.IsChecked == true;
+        layout.EnableTaskSwitcherPanel = EnableTaskSwitcherCheck.IsChecked == true;
+
+        layout.ShowStartButton = ShowStartBtnCheck.IsChecked == true;
         layout.ShowSearchButton = ShowSearchBtnCheck.IsChecked == true;
         layout.ShowTaskViewButton = ShowTaskViewBtnCheck.IsChecked == true;
         layout.ShowExplorerButton = ShowExplorerBtnCheck.IsChecked == true;
+        layout.ShowPinnedApps = ShowPinnedAppsCheck.IsChecked == true;
         layout.ShowRunningUnpinnedApps = ShowRunningUnpinnedCheck.IsChecked == true;
+        layout.ShowOverflowButton = ShowOverflowBtnCheck.IsChecked == true;
         layout.ShowSystemIcons = ShowSystemIconsCheck.IsChecked == true;
+        layout.ShowClockButton = ShowClockBtnCheck.IsChecked == true;
         layout.ShowDate = ShowDateCheck.IsChecked == true;
         layout.Use24HourClock = Use24HourClockCheck.IsChecked == true;
         layout.ShowClockSeconds = ShowClockSecondsCheck.IsChecked == true;

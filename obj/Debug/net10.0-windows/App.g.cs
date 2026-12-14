@@ -52,7 +52,7 @@ namespace Win11Md3 {
                 return;
             }
             _contentLoaded = true;
-            System.Uri resourceLocater = new System.Uri("/Win11Md3;component/app.xaml", System.UriKind.Relative);
+            System.Uri resourceLocater = new System.Uri("/Win11Md3;V1.2.0.0;component/app.xaml", System.UriKind.Relative);
             
             #line 1 "..\..\..\App.xaml"
             System.Windows.Application.LoadComponent(this, resourceLocater);

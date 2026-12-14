@@ -49,11 +49,16 @@ $lnk.WorkingDirectory = $appDir
 $lnk.Description = "Windows 11 MD3 — Material You Desktop Companion"
 $lnk.Save()
 
+# Read semantic version directly from Win11Md3.csproj (single source of truth)
+[xml]$csprojXml = Get-Content (Join-Path $repoRoot "Win11Md3.csproj")
+$appVersion = ($csprojXml.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1)
+if ([string]::IsNullOrWhiteSpace($appVersion)) { $appVersion = "1.0.0" }
+
 # Register per-user Add/Remove Programs entry (HKCU only — no admin rights)
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Windows11MD3"
 New-Item -Path $uninstallKey -Force | Out-Null
 Set-ItemProperty -Path $uninstallKey -Name "DisplayName" -Value "Windows 11 MD3"
-Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value "1.0.0"
+Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value $appVersion
 Set-ItemProperty -Path $uninstallKey -Name "Publisher" -Value "Windows 11 MD3 Project"
 Set-ItemProperty -Path $uninstallKey -Name "InstallLocation" -Value $appDir
 Set-ItemProperty -Path $uninstallKey -Name "UninstallString" -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$uninstallScriptDest`""

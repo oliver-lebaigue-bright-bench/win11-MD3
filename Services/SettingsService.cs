@@ -22,6 +22,7 @@ public sealed class SettingsService
     public string SettingsFilePath { get; }
     public string BackupFilePath { get; }
     public DateTime? LastSavedUtc { get; private set; }
+    public string? PreviousAppVersion { get; private set; }
     public AppSettings Current { get; private set; }
 
     public event EventHandler? SettingsChanged;
@@ -42,7 +43,15 @@ public sealed class SettingsService
         if (parsed is not null)
         {
             int loadedVersion = parsed.SchemaVersion;
+            string? loadedAppVersion = parsed.LastAppVersion;
+            if (!string.IsNullOrWhiteSpace(loadedAppVersion) &&
+                !string.Equals(loadedAppVersion, AppVersionInfo.SemanticVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                PreviousAppVersion = loadedAppVersion;
+            }
+
             parsed.Normalize();
+            parsed.LastAppVersion = AppVersionInfo.SemanticVersion;
             parsed.LaunchAtSignIn = IsStartupRegistered();
             if (File.Exists(SettingsFilePath))
             {
@@ -50,7 +59,8 @@ public sealed class SettingsService
             }
 
             // Seamlessly migrate older settings files forward while preserving all user choices
-            if (loadedVersion < AppSettings.CurrentSchemaVersion)
+            if (loadedVersion < AppSettings.CurrentSchemaVersion ||
+                !string.Equals(loadedAppVersion, AppVersionInfo.SemanticVersion, StringComparison.OrdinalIgnoreCase))
             {
                 Current = parsed;
                 Save(notify: false);
@@ -61,6 +71,7 @@ public sealed class SettingsService
 
         var defaults = new AppSettings
         {
+            LastAppVersion = AppVersionInfo.SemanticVersion,
             LaunchAtSignIn = IsStartupRegistered()
         };
         defaults.Normalize();
@@ -86,6 +97,7 @@ public sealed class SettingsService
 
     private void Save(bool notify)
     {
+        Current.LastAppVersion = AppVersionInfo.SemanticVersion;
         Current.Normalize();
 
         try

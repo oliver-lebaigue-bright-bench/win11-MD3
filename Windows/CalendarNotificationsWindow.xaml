@@ -41,7 +41,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Calendar Panel (Exact Figma 239:6712 proportions: 336px wide, 24px radius) -->
+        <!-- Calendar Panel (336px wide, 24px radius) -->
         <Border x:Name="CalendarCard"
                 CornerRadius="24"
                 Background="{DynamicResource Md3ShellSurface}"
@@ -118,7 +118,7 @@
                     <UniformGrid x:Name="CalendarDaysGrid" Columns="7" Rows="6" />
                 </StackPanel>
 
-                <!-- Focus Timer Footer (Matches Figma I239:6712;649:12620) -->
+                <!-- Focus Timer Footer -->
                 <Border Height="52"
                         BorderBrush="{DynamicResource Md3ShellBorder}"
                         BorderThickness="0,1,0,0"

@@ -42,3 +42,5 @@ C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Release\net10.0-windows\Win11M
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Release\net10.0-windows\Win11Md3.genruntimeconfig.cache
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Release\net10.0-windows\ref\Win11Md3.dll
 c:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Release\net10.0-windows\Win11Md3.sourcelink.json
+c:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Release\net10.0-windows\GeneratedInternalTypeHelper.g.cs
+c:\Users\olive\OneDrive\Desktop\dev\win11-MD3\obj\Release\net10.0-windows\Win11Md3_MarkupCompile.lref

@@ -4,12 +4,14 @@ namespace Win11Md3.Models;
 
 public sealed class AppSettings
 {
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+    public string? LastAppVersion { get; set; }
     public bool OnboardingCompleted { get; set; }
     public string ThemeMode { get; set; } = "System"; // "Light", "Dark", "System"
-    public string ColorSource { get; set; } = "DynamicWallpaper"; // "DynamicWallpaper", "FigmaPurplePreset"
+    public string ColorSource { get; set; } = "DynamicWallpaper"; // "DynamicWallpaper", "ManualPreset"
+    public string ManualPresetId { get; set; } = "lavender-bloom";
     public string? CustomSeedHex { get; set; }
     public bool LaunchAtSignIn { get; set; }
     public bool ShowOnAllMonitors { get; set; } = true;
@@ -24,7 +26,15 @@ public sealed class AppSettings
     public void Normalize()
     {
         ThemeMode = ThemeMode is "Light" or "Dark" or "System" ? ThemeMode : "System";
-        ColorSource = ColorSource is "DynamicWallpaper" or "FigmaPurplePreset" ? ColorSource : "DynamicWallpaper";
+
+        // Seamlessly migrate legacy preset source names from older config versions
+        if (!string.Equals(ColorSource, "DynamicWallpaper", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(ColorSource, "ManualPreset", StringComparison.OrdinalIgnoreCase))
+        {
+            ColorSource = string.IsNullOrWhiteSpace(ColorSource) ? "DynamicWallpaper" : "ManualPreset";
+        }
+
+        ManualPresetId = string.IsNullOrWhiteSpace(ManualPresetId) ? "lavender-bloom" : ManualPresetId.Trim().ToLowerInvariant();
         WeatherCity = string.IsNullOrWhiteSpace(WeatherCity) ? "Auto" : WeatherCity;
         PinnedStartAppIds ??= [];
         PinnedTaskbarAppIds ??= [];
@@ -53,20 +63,36 @@ public sealed class TaskbarLayoutSettings
     public double IconSpacing { get; set; } = 4;
 
     public bool ShowWeatherPill { get; set; } = true;
+    public bool ShowDockPill { get; set; } = true;
     public bool ShowTrayPill { get; set; } = true;
+
+    public bool ShowStartButton { get; set; } = true;
     public bool ShowSearchButton { get; set; } = true;
     public bool ShowTaskViewButton { get; set; } = true;
     public bool ShowExplorerButton { get; set; } = true;
+    public bool ShowPinnedApps { get; set; } = true;
     public bool ShowRunningUnpinnedApps { get; set; } = true;
+
+    public bool ShowOverflowButton { get; set; } = true;
     public bool ShowSystemIcons { get; set; } = true;
+    public bool ShowClockButton { get; set; } = true;
     public bool ShowDate { get; set; } = true;
     public bool Use24HourClock { get; set; }
     public bool ShowClockSeconds { get; set; }
+
+    public bool EnableStartMenuPanel { get; set; } = true;
+    public bool EnableQuickSettingsPanel { get; set; } = true;
+    public bool EnableCalendarPanel { get; set; } = true;
+    public bool EnableWidgetsPanel { get; set; } = true;
+    public bool EnableTaskSwitcherPanel { get; set; } = true;
 
     public List<string> DockSectionOrder { get; set; } = [.. ValidDockSections];
 
     [JsonIgnore]
     public bool IsVertical => Position is "Left" or "Right";
+
+    [JsonIgnore]
+    public bool HasAnyVisiblePill => ShowWeatherPill || ShowDockPill || ShowTrayPill;
 
     public double GetVerticalThickness() => Math.Max(48, PillHeight);
 
@@ -124,15 +150,25 @@ public sealed class TaskbarLayoutSettings
         SideMargin = 12;
         IconSpacing = 4;
         ShowWeatherPill = true;
+        ShowDockPill = true;
         ShowTrayPill = true;
+        ShowStartButton = true;
         ShowSearchButton = true;
         ShowTaskViewButton = true;
         ShowExplorerButton = true;
+        ShowPinnedApps = true;
         ShowRunningUnpinnedApps = true;
+        ShowOverflowButton = true;
         ShowSystemIcons = true;
+        ShowClockButton = true;
         ShowDate = true;
         Use24HourClock = false;
         ShowClockSeconds = false;
+        EnableStartMenuPanel = true;
+        EnableQuickSettingsPanel = true;
+        EnableCalendarPanel = true;
+        EnableWidgetsPanel = true;
+        EnableTaskSwitcherPanel = true;
         DockSectionOrder = [.. ValidDockSections];
     }
 }

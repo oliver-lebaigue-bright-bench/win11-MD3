@@ -14,8 +14,10 @@ public static class Md3ThemeManager
 
     public static Md3ThemeMode CurrentMode { get; private set; } = Md3ThemeMode.Light;
     public static Md3ColorSource CurrentSource { get; private set; } = Md3ColorSource.DynamicWallpaper;
+    public static string CurrentPresetId { get; private set; } = Md3ColorTokens.DefaultPresetId;
+    public static Md3ColorPreset CurrentPreset => Md3ColorTokens.FindPreset(CurrentPresetId);
     public static Color CurrentSeedColor { get; private set; } = (Color)ColorConverter.ConvertFromString("#6750A4");
-    public static Md3ColorScheme CurrentScheme { get; private set; } = Md3ColorTokens.FigmaPurpleLight;
+    public static Md3ColorScheme CurrentScheme { get; private set; } = Md3ColorTokens.LavenderBloomLight;
     public static WallpaperExtractionResult? LastWallpaperResult { get; private set; }
 
     public static event EventHandler? ThemeChanged;
@@ -52,16 +54,22 @@ public static class Md3ThemeManager
         }
     }
 
-    public static void ApplyTheme(Md3ThemeMode mode, Md3ColorSource source, Color? seedOverride = null)
+    public static void ApplyTheme(Md3ThemeMode mode, Md3ColorSource source, Color? seedOverride = null, string? presetId = null)
     {
         CurrentMode = mode;
         CurrentSource = source;
+        if (!string.IsNullOrWhiteSpace(presetId))
+        {
+            CurrentPresetId = Md3ColorTokens.FindPreset(presetId).Id;
+        }
 
         Md3ColorScheme scheme;
-        if (source == Md3ColorSource.FigmaPurplePreset)
+        if (source == Md3ColorSource.ManualPreset)
         {
-            CurrentSeedColor = (Color)ColorConverter.ConvertFromString("#6750A4");
-            scheme = Md3ColorTokens.GetFigmaPreset(mode);
+            var preset = Md3ColorTokens.FindPreset(CurrentPresetId);
+            CurrentPresetId = preset.Id;
+            CurrentSeedColor = Md3ColorTokens.ColorFromHex(preset.SeedHex);
+            scheme = Md3ColorTokens.GetPresetScheme(preset.Id, mode);
         }
         else
         {
@@ -75,9 +83,9 @@ public static class Md3ThemeManager
             }
             else
             {
-                // Fallback to exact Figma purple Bloom palette if wallpaper could not be read
+                // Fallback to default Lavender Bloom palette if wallpaper could not be read
                 CurrentSeedColor = (Color)ColorConverter.ConvertFromString("#6750A4");
-                scheme = Md3ColorTokens.GetFigmaPreset(mode);
+                scheme = Md3ColorTokens.GetDefaultPreset(mode);
             }
         }
 
@@ -134,7 +142,7 @@ public static class Md3ThemeManager
             SetColorAndBrush(res, "Md3StateHover", scheme.StateHover);
             SetColorAndBrush(res, "Md3StatePressed", scheme.StatePressed);
 
-            // Shell-specific Figma surface tokens
+            // Shell-specific MD3 floating surface tokens
             SetColorAndBrush(res, "Md3TaskbarSurface", scheme.TaskbarSurface);
             SetColorAndBrush(res, "Md3TaskbarDockSurface", scheme.TaskbarDockSurface);
             SetColorAndBrush(res, "Md3ShellSurface", scheme.ShellSurface);
@@ -164,12 +172,12 @@ public static class Md3ThemeManager
     public static void ToggleMode()
     {
         var next = CurrentMode == Md3ThemeMode.Light ? Md3ThemeMode.Dark : Md3ThemeMode.Light;
-        ApplyTheme(next, CurrentSource, CurrentSource == Md3ColorSource.DynamicWallpaper ? CurrentSeedColor : null);
+        ApplyTheme(next, CurrentSource, CurrentSource == Md3ColorSource.DynamicWallpaper ? CurrentSeedColor : null, CurrentPresetId);
     }
 
-    public static void SetColorSource(Md3ColorSource source, Color? seedOverride = null)
+    public static void SetColorSource(Md3ColorSource source, Color? seedOverride = null, string? presetId = null)
     {
-        ApplyTheme(CurrentMode, source, seedOverride);
+        ApplyTheme(CurrentMode, source, seedOverride, presetId);
     }
 
     public static void ApplyWindowAttributes(Window window)

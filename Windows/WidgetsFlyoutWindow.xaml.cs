@@ -76,8 +76,8 @@ public partial class WidgetsFlyoutWindow : Window
             : "Weather feed offline — showing live system telemetry";
 
         var wp = Md3ThemeManager.LastWallpaperResult;
-        PaletteStatusText.Text = Md3ThemeManager.CurrentSource == Md3ColorSource.FigmaPurplePreset
-            ? "Locked to Figma Purple Bloom preset (#6750A4)"
+        PaletteStatusText.Text = Md3ThemeManager.CurrentSource == Md3ColorSource.ManualPreset
+            ? $"Manual scheme: {Md3ThemeManager.CurrentPreset.Name} ({Md3ThemeManager.CurrentPreset.SeedHex})"
             : (wp?.StatusMessage ?? "Dynamic wallpaper palette active");
 
         MachineNameText.Text = Environment.MachineName;

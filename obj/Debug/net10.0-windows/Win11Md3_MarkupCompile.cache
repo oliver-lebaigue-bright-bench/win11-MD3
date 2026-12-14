@@ -1,5 +1,5 @@
 ﻿Win11Md3
-
+1.2.0.0
 
 winexe
 C#
@@ -12,7 +12,7 @@ TRACE;DEBUG;NET;NET10_0;NETCOREAPP;WINDOWS;WINDOWS7_0;NET5_0_OR_GREATER;NET6_0_O
 C:\Users\olive\OneDrive\Desktop\dev\win11-MD3\App.xaml
 14-202688606
 
-35-201302449
+382001326569
 2141215581199
 Theme\Md3DesignTokens.xaml;Theme\Md3Icons.xaml;Theme\Md3Styles.xaml;Windows\CalendarNotificationsWindow.xaml;Windows\Md3ExplorerWindow.xaml;Windows\OnboardingWindow.xaml;Windows\QuickSettingsWindow.xaml;Windows\SettingsWindow.xaml;Windows\StartMenuWindow.xaml;Windows\TaskbarDockWindow.xaml;Windows\TaskbarTrayWindow.xaml;Windows\TaskbarWeatherWindow.xaml;Windows\TaskSwitcherWindow.xaml;Windows\WidgetsFlyoutWindow.xaml;
 

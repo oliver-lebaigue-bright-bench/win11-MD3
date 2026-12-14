@@ -21,7 +21,7 @@
                 BorderThickness="0.8"
                 Effect="{StaticResource Md3TaskbarShadow}">
             <StackPanel x:Name="TrayMainStack" Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Overflow Chevron (32x40 matching Figma I239:6516;14:163) -->
+                <!-- Overflow Chevron -->
                 <Button x:Name="OverflowButton"
                         Width="34"
                         Height="40"
@@ -41,7 +41,7 @@
                     </TextBlock>
                 </Button>
 
-                <!-- Quick Settings Cluster (Wi-Fi, Speaker, Battery matching Figma I239:6516;14:165) -->
+                <!-- Quick Settings Cluster (Wi-Fi, Speaker, Battery) -->
                 <Button x:Name="QuickSettingsButton"
                         Height="40"
                         Padding="8,0"
@@ -74,7 +74,7 @@
                     </StackPanel>
                 </Button>
 
-                <!-- Clock & Date (matching Figma I239:6516;14:174) -->
+                <!-- Clock & Date -->
                 <Button x:Name="ClockButton"
                         Height="40"
                         MinWidth="82"

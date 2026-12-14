@@ -170,6 +170,7 @@ public partial class TaskbarDockWindow : Window
 
             StartButton.Width = thick;
             StartButton.Height = thick;
+            StartButton.Visibility = layout.ShowStartButton ? Visibility.Visible : Visibility.Collapsed;
             StartButton.ApplyTemplate();
             if (StartButton.Template.FindName("StartCircle", StartButton) is Border startCircle)
                 startCircle.CornerRadius = new CornerRadius(radius);
@@ -330,7 +331,7 @@ public partial class TaskbarDockWindow : Window
         double activeRadius = Math.Min(_layout.GetCornerRadius(), activeSize / 2.0);
         var grid = new Grid { Width = slotW, Height = slotH };
 
-        // Active / foreground circular highlight matching Figma I239:6516;14:475
+        // Active / foreground circular highlight
         if (slot.IsForeground)
         {
             var activeBg = new Border

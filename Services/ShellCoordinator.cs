@@ -40,7 +40,7 @@ public sealed class ShellCoordinator : IDisposable
         public void ApplyVisibility(TaskbarLayoutSettings layout)
         {
             WeatherBar.Visibility = (!HiddenForFullscreen && layout.ShowWeatherPill) ? Visibility.Visible : Visibility.Collapsed;
-            DockBar.Visibility = !HiddenForFullscreen ? Visibility.Visible : Visibility.Collapsed;
+            DockBar.Visibility = (!HiddenForFullscreen && layout.ShowDockPill) ? Visibility.Visible : Visibility.Collapsed;
             TrayBar.Visibility = (!HiddenForFullscreen && layout.ShowTrayPill) ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -235,6 +235,9 @@ public sealed class ShellCoordinator : IDisposable
     private SettingsWindow? _settingsWindow;
     private OnboardingWindow? _onboardingWindow;
     private System.Windows.Forms.NotifyIcon? _notifyIcon;
+    private System.Windows.Forms.ToolStripMenuItem? _trayWeatherItem;
+    private System.Windows.Forms.ToolStripMenuItem? _trayDockItem;
+    private System.Windows.Forms.ToolStripMenuItem? _traySystemItem;
 
     private readonly DispatcherTimer _tickTimer;
     private readonly DispatcherTimer _workAreaDebounceTimer;
@@ -300,6 +303,15 @@ public sealed class ShellCoordinator : IDisposable
         if (!_isCaptureRun)
         {
             ApplyDesktopWorkAreas(resizeExistingWindows: true);
+            // Follow-up pass after Explorer finishes applying ABM_SETSTATE work-area release
+            Application.Current?.Dispatcher.InvokeAsync(async () =>
+            {
+                await Task.Delay(300);
+                if (!_disposed && !_isCaptureRun)
+                {
+                    ApplyDesktopWorkAreas(resizeExistingWindows: true);
+                }
+            });
         }
 
         // 5. Guaranteed Windows Notification Area fallback icon
@@ -357,7 +369,7 @@ public sealed class ShellCoordinator : IDisposable
         if (!string.IsNullOrWhiteSpace(demoArg))
         {
             string panel = demoArg["--open=".Length..].Trim().ToLowerInvariant();
-            Application.Current.Dispatcher.InvokeAsync(async () =>
+            Application.Current?.Dispatcher.InvokeAsync(async () =>
             {
                 await Task.Delay(700);
                 switch (panel)
@@ -445,14 +457,14 @@ public sealed class ShellCoordinator : IDisposable
             weatherBar.UpdateWeather(Weather.Current);
             trayBar.UpdateClock();
 
-            if (playEntrance)
-            {
-                string edge = Settings.Current.TaskbarLayout.Position;
-                int baseDelay = monitorIndex * 60;
-                if (weatherBar.Visibility == Visibility.Visible) weatherBar.PlayEntrance(baseDelay, edge);
-                dockBar.PlayEntrance(baseDelay + 70, edge);
-                if (trayBar.Visibility == Visibility.Visible) trayBar.PlayEntrance(baseDelay + 140, edge);
-            }
+                if (playEntrance)
+                {
+                    string edge = Settings.Current.TaskbarLayout.Position;
+                    int baseDelay = monitorIndex * 60;
+                    if (weatherBar.Visibility == Visibility.Visible) weatherBar.PlayEntrance(baseDelay, edge);
+                    if (dockBar.Visibility == Visibility.Visible) dockBar.PlayEntrance(baseDelay + 70, edge);
+                    if (trayBar.Visibility == Visibility.Visible) trayBar.PlayEntrance(baseDelay + 140, edge);
+                }
 
             _barSets.Add(set);
             monitorIndex++;
@@ -520,11 +532,27 @@ public sealed class ShellCoordinator : IDisposable
                 ? Md3ThemeMode.Light
                 : Md3ThemeManager.DetectWindowsThemeMode();
 
-        string sourceStr = cliPreset ?? Settings.Current.ColorSource;
-        Md3ColorSource source = sourceStr.Equals("Figma", StringComparison.OrdinalIgnoreCase) ||
-                                sourceStr.Equals("FigmaPurplePreset", StringComparison.OrdinalIgnoreCase)
-            ? Md3ColorSource.FigmaPurplePreset
-            : Md3ColorSource.DynamicWallpaper;
+        Md3ColorSource source;
+        string presetId = Settings.Current.ManualPresetId;
+        if (!string.IsNullOrWhiteSpace(cliPreset))
+        {
+            if (cliPreset.Equals("Dynamic", StringComparison.OrdinalIgnoreCase) ||
+                cliPreset.Equals("DynamicWallpaper", StringComparison.OrdinalIgnoreCase))
+            {
+                source = Md3ColorSource.DynamicWallpaper;
+            }
+            else
+            {
+                source = Md3ColorSource.ManualPreset;
+                presetId = Md3ColorTokens.FindPreset(cliPreset).Id;
+            }
+        }
+        else
+        {
+            source = Settings.Current.ColorSource.Equals("DynamicWallpaper", StringComparison.OrdinalIgnoreCase)
+                ? Md3ColorSource.DynamicWallpaper
+                : Md3ColorSource.ManualPreset;
+        }
 
         System.Windows.Media.Color? customSeed = null;
         if (source == Md3ColorSource.DynamicWallpaper && !string.IsNullOrWhiteSpace(Settings.Current.CustomSeedHex))
@@ -533,7 +561,7 @@ public sealed class ShellCoordinator : IDisposable
         }
 
         Md3ThemeManager.ApplyWallpaperResult(WallpaperExtractor.CurrentResult);
-        Md3ThemeManager.ApplyTheme(mode, source, customSeed);
+        Md3ThemeManager.ApplyTheme(mode, source, customSeed, presetId);
     }
 
     private void OnAppsLoaded(object? sender, EventArgs e)
@@ -656,30 +684,33 @@ public sealed class ShellCoordinator : IDisposable
         var slots = new List<TaskbarAppSlot>();
         var claimedWindows = new HashSet<nint>();
 
-        foreach (var appId in Settings.Current.PinnedTaskbarAppIds)
+        if (Settings.Current.TaskbarLayout.ShowPinnedApps)
         {
-            var app = AppDiscovery.FindById(appId);
-            if (app is null) continue;
-
-            var slot = new TaskbarAppSlot
+            foreach (var appId in Settings.Current.PinnedTaskbarAppIds)
             {
-                Key = app.Id,
-                DisplayName = app.Name,
-                PinnedApp = app,
-                Icon = app.Icon
-            };
+                var app = AppDiscovery.FindById(appId);
+                if (app is null) continue;
 
-            foreach (var win in running)
-            {
-                if (MatchesApp(app, win))
+                var slot = new TaskbarAppSlot
                 {
-                    slot.RunningWindows.Add(win);
-                    claimedWindows.Add(win.Hwnd);
-                    slot.Icon ??= win.Icon;
-                }
-            }
+                    Key = app.Id,
+                    DisplayName = app.Name,
+                    PinnedApp = app,
+                    Icon = app.Icon
+                };
 
-            slots.Add(slot);
+                foreach (var win in running)
+                {
+                    if (MatchesApp(app, win))
+                    {
+                        slot.RunningWindows.Add(win);
+                        claimedWindows.Add(win.Hwnd);
+                        slot.Icon ??= win.Icon;
+                    }
+                }
+
+                slots.Add(slot);
+            }
         }
 
         if (Settings.Current.TaskbarLayout.ShowRunningUnpinnedApps)
@@ -810,7 +841,7 @@ public sealed class ShellCoordinator : IDisposable
 
     private void ToggleStart(MonitorInfo monitor, bool focusSearch)
     {
-        if (_startMenu is null) return;
+        if (_startMenu is null || !Settings.Current.TaskbarLayout.EnableStartMenuPanel) return;
         if (_startMenu.IsVisible && !focusSearch)
         {
             _startMenu.HideAnimated();
@@ -822,7 +853,7 @@ public sealed class ShellCoordinator : IDisposable
 
     private void ToggleQuickSettings(MonitorInfo monitor)
     {
-        if (_quickSettings is null) return;
+        if (_quickSettings is null || !Settings.Current.TaskbarLayout.EnableQuickSettingsPanel) return;
         if (_quickSettings.IsVisible)
         {
             _quickSettings.HideAnimated();
@@ -834,7 +865,7 @@ public sealed class ShellCoordinator : IDisposable
 
     private void ToggleCalendar(MonitorInfo monitor)
     {
-        if (_calendarPanel is null) return;
+        if (_calendarPanel is null || !Settings.Current.TaskbarLayout.EnableCalendarPanel) return;
         if (_calendarPanel.IsVisible)
         {
             _calendarPanel.HideAnimated();
@@ -846,7 +877,7 @@ public sealed class ShellCoordinator : IDisposable
 
     private void ToggleWidgets(MonitorInfo monitor)
     {
-        if (_widgetsPanel is null) return;
+        if (_widgetsPanel is null || !Settings.Current.TaskbarLayout.EnableWidgetsPanel) return;
         if (_widgetsPanel.IsVisible)
         {
             _widgetsPanel.HideAnimated();
@@ -858,7 +889,7 @@ public sealed class ShellCoordinator : IDisposable
 
     private void ToggleTaskSwitcher(MonitorInfo monitor)
     {
-        if (_taskSwitcher is null) return;
+        if (_taskSwitcher is null || !Settings.Current.TaskbarLayout.EnableTaskSwitcherPanel) return;
         if (_taskSwitcher.IsVisible)
         {
             _taskSwitcher.HideAnimated();
@@ -879,15 +910,15 @@ public sealed class ShellCoordinator : IDisposable
 
         Settings.Current.ThemeMode = isDark ? "Dark" : "Light";
         Settings.Save();
-        Md3ThemeManager.ApplyTheme(next, Md3ThemeManager.CurrentSource);
+        Md3ThemeManager.ApplyTheme(next, Md3ThemeManager.CurrentSource, null, Settings.Current.ManualPresetId);
     }
 
     private void ToggleColorSource()
     {
         var next = Md3ThemeManager.CurrentSource == Md3ColorSource.DynamicWallpaper
-            ? Md3ColorSource.FigmaPurplePreset
+            ? Md3ColorSource.ManualPreset
             : Md3ColorSource.DynamicWallpaper;
-        SetColorSource(next, null);
+        SetColorSource(next, null, Settings.Current.ManualPresetId);
     }
 
     private void SetThemeModeSetting(string modeSetting)
@@ -900,15 +931,19 @@ public sealed class ShellCoordinator : IDisposable
             "Light" => Md3ThemeMode.Light,
             _ => Md3ThemeManager.DetectWindowsThemeMode()
         };
-        Md3ThemeManager.ApplyTheme(mode, Md3ThemeManager.CurrentSource);
+        Md3ThemeManager.ApplyTheme(mode, Md3ThemeManager.CurrentSource, null, Settings.Current.ManualPresetId);
     }
 
-    private void SetColorSource(Md3ColorSource source, System.Windows.Media.Color? seedOverride)
+    private void SetColorSource(Md3ColorSource source, System.Windows.Media.Color? seedOverride, string? presetId = null)
     {
-        Settings.Current.ColorSource = source == Md3ColorSource.FigmaPurplePreset ? "FigmaPurplePreset" : "DynamicWallpaper";
+        Settings.Current.ColorSource = source == Md3ColorSource.ManualPreset ? "ManualPreset" : "DynamicWallpaper";
+        if (!string.IsNullOrWhiteSpace(presetId))
+        {
+            Settings.Current.ManualPresetId = Md3ColorTokens.FindPreset(presetId).Id;
+        }
         Settings.Current.CustomSeedHex = seedOverride.HasValue ? HctColorEngine.ToHex(seedOverride.Value) : null;
         Settings.Save();
-        Md3ThemeManager.ApplyTheme(Md3ThemeManager.CurrentMode, source, seedOverride);
+        Md3ThemeManager.ApplyTheme(Md3ThemeManager.CurrentMode, source, seedOverride, Settings.Current.ManualPresetId);
     }
 
     // --- Companion Windows ---
@@ -947,12 +982,19 @@ public sealed class ShellCoordinator : IDisposable
     private void ApplyTaskbarLayoutToAllBars()
     {
         var layout = Settings.Current.TaskbarLayout;
+        if (!layout.EnableStartMenuPanel && _startMenu is { IsVisible: true }) _startMenu.Hide();
+        if (!layout.EnableQuickSettingsPanel && _quickSettings is { IsVisible: true }) _quickSettings.Hide();
+        if (!layout.EnableCalendarPanel && _calendarPanel is { IsVisible: true }) _calendarPanel.Hide();
+        if (!layout.EnableWidgetsPanel && _widgetsPanel is { IsVisible: true }) _widgetsPanel.Hide();
+        if (!layout.EnableTaskSwitcherPanel && _taskSwitcher is { IsVisible: true }) _taskSwitcher.Hide();
+
         foreach (var set in _barSets)
         {
             set.ApplyLayout(layout);
         }
         RefreshTaskbarApps();
         ScheduleDesktopWorkAreaUpdate();
+        SyncTrayPanelsMenuChecks();
     }
 
     public void OpenSettingsWindow() => OpenSettingsWindow("Appearance");
@@ -976,6 +1018,14 @@ public sealed class ShellCoordinator : IDisposable
                     if (hide) NativeTaskbar.HideTaskbar();
                     else NativeTaskbar.RestoreTaskbar();
                     ApplyDesktopWorkAreas(resizeExistingWindows: true);
+                    Application.Current?.Dispatcher.InvokeAsync(async () =>
+                    {
+                        await Task.Delay(300);
+                        if (!_disposed && !_isCaptureRun)
+                        {
+                            ApplyDesktopWorkAreas(resizeExistingWindows: true);
+                        }
+                    });
                 },
                 onShowOnAllMonitorsChanged: _ =>
                 {
@@ -1005,12 +1055,16 @@ public sealed class ShellCoordinator : IDisposable
         HideAllFlyouts();
         if (_onboardingWindow is null || !_onboardingWindow.IsLoaded)
         {
-            _onboardingWindow = new OnboardingWindow(Settings, (mode, source) =>
+            _onboardingWindow = new OnboardingWindow(Settings, (mode, source, presetId) =>
             {
                 Settings.Current.ThemeMode = mode == Md3ThemeMode.Dark ? "Dark" : "Light";
-                Settings.Current.ColorSource = source == Md3ColorSource.FigmaPurplePreset ? "FigmaPurplePreset" : "DynamicWallpaper";
+                Settings.Current.ColorSource = source == Md3ColorSource.ManualPreset ? "ManualPreset" : "DynamicWallpaper";
+                if (!string.IsNullOrWhiteSpace(presetId))
+                {
+                    Settings.Current.ManualPresetId = Md3ColorTokens.FindPreset(presetId).Id;
+                }
                 Settings.Save();
-                Md3ThemeManager.ApplyTheme(mode, source);
+                Md3ThemeManager.ApplyTheme(mode, source, null, Settings.Current.ManualPresetId);
             });
             _onboardingWindow.Closed += (_, _) => _onboardingWindow = null;
             _onboardingWindow.Show();
@@ -1021,21 +1075,53 @@ public sealed class ShellCoordinator : IDisposable
         }
     }
 
+    private void SyncTrayPanelsMenuChecks()
+    {
+        var layout = Settings.Current.TaskbarLayout;
+        if (_trayWeatherItem is not null) _trayWeatherItem.Checked = layout.ShowWeatherPill;
+        if (_trayDockItem is not null) _trayDockItem.Checked = layout.ShowDockPill;
+        if (_traySystemItem is not null) _traySystemItem.Checked = layout.ShowTrayPill;
+    }
+
+    private void TogglePanelFromTray(Action<TaskbarLayoutSettings> mutate)
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            mutate(Settings.Current.TaskbarLayout);
+            Settings.Save();
+            ApplyTaskbarLayoutToAllBars();
+            _settingsWindow?.RefreshUi();
+        });
+    }
+
     private void InitializeSystemTrayIcon()
     {
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Theme Studio & Settings", null, (_, _) => Application.Current.Dispatcher.Invoke(() => OpenSettingsWindow()));
         menu.Items.Add("Taskbar Layout...", null, (_, _) => Application.Current.Dispatcher.Invoke(() => OpenSettingsWindow("TaskbarLayout")));
         menu.Items.Add("Open MD3 File Manager", null, (_, _) => Application.Current.Dispatcher.Invoke(() => OpenMd3Explorer()));
+
+        var panelsSubmenu = new System.Windows.Forms.ToolStripMenuItem("Toggle Panels");
+        _trayWeatherItem = new System.Windows.Forms.ToolStripMenuItem("Weather & Widgets Pill") { CheckOnClick = true };
+        _trayWeatherItem.Click += (_, _) => TogglePanelFromTray(l => l.ShowWeatherPill = _trayWeatherItem!.Checked);
+        _trayDockItem = new System.Windows.Forms.ToolStripMenuItem("App Dock Pill") { CheckOnClick = true };
+        _trayDockItem.Click += (_, _) => TogglePanelFromTray(l => l.ShowDockPill = _trayDockItem!.Checked);
+        _traySystemItem = new System.Windows.Forms.ToolStripMenuItem("System Tray & Clock Pill") { CheckOnClick = true };
+        _traySystemItem.Click += (_, _) => TogglePanelFromTray(l => l.ShowTrayPill = _traySystemItem!.Checked);
+        panelsSubmenu.DropDownItems.Add(_trayWeatherItem);
+        panelsSubmenu.DropDownItems.Add(_trayDockItem);
+        panelsSubmenu.DropDownItems.Add(_traySystemItem);
+        menu.Items.Add(panelsSubmenu);
+        SyncTrayPanelsMenuChecks();
         menu.Items.Add("Toggle Light / Dark Mode", null, (_, _) => Application.Current.Dispatcher.Invoke(ToggleDarkMode));
-        menu.Items.Add("Toggle Dynamic / Figma Purple", null, (_, _) => Application.Current.Dispatcher.Invoke(ToggleColorSource));
+        menu.Items.Add("Toggle Dynamic / Manual Color Scheme", null, (_, _) => Application.Current.Dispatcher.Invoke(ToggleColorSource));
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("Restore Windows Defaults", null, (_, _) => Application.Current.Dispatcher.Invoke(RestoreWindowsDefaultsAndExit));
         menu.Items.Add("Exit Windows 11 MD3", null, (_, _) => Application.Current.Dispatcher.Invoke(ExitCleanly));
 
         _notifyIcon = new System.Windows.Forms.NotifyIcon
         {
-            Text = "Windows 11 MD3 Desktop Companion",
+            Text = $"Windows 11 MD3 {AppVersionInfo.DisplayVersion}",
             Icon = CreateTrayIcon(),
             ContextMenuStrip = menu,
             Visible = true
@@ -1099,12 +1185,49 @@ public sealed class ShellCoordinator : IDisposable
             summary.AppendLine($"Power={power.DisplayText}");
             System.IO.File.WriteAllText(System.IO.Path.Combine(outDir, "diagnostics.txt"), summary.ToString());
 
-            // Verify flyouts open cleanly on primary and secondary monitor if present
+            // Verify flyouts & windows render cleanly
             var targetMonitor = monitors.Count > 1 ? monitors[1] : primary;
+
             ToggleQuickSettings(targetMonitor);
-            await Task.Delay(400);
-            SaveVisualPng(_quickSettings!, System.IO.Path.Combine(outDir, "app_quicksettings_secondary_monitor.png"));
+            await Task.Delay(380);
+            SaveVisualPng(_quickSettings!, System.IO.Path.Combine(outDir, "app_quicksettings.png"));
             _quickSettings!.Hide();
+
+            ToggleWidgets(primary);
+            await Task.Delay(380);
+            SaveVisualPng(_widgetsPanel!, System.IO.Path.Combine(outDir, "app_widgets.png"));
+            _widgetsPanel!.Hide();
+
+            ToggleCalendar(primary);
+            await Task.Delay(380);
+            SaveVisualPng(_calendarPanel!, System.IO.Path.Combine(outDir, "app_calendar.png"));
+            _calendarPanel!.Hide();
+
+            ToggleStart(primary, focusSearch: false);
+            await Task.Delay(380);
+            SaveVisualPng(_startMenu!, System.IO.Path.Combine(outDir, "app_start.png"));
+            _startMenu!.Hide();
+
+            OpenSettingsWindow("Appearance");
+            await Task.Delay(380);
+            SaveVisualPng(_settingsWindow!, System.IO.Path.Combine(outDir, "app_settings.png"));
+            _settingsWindow!.Close();
+
+            OpenOnboardingWindow();
+            await Task.Delay(380);
+            SaveVisualPng(_onboardingWindow!, System.IO.Path.Combine(outDir, "app_onboarding.png"));
+            _onboardingWindow!.Close();
+
+            var exp = new Md3ExplorerWindow();
+            exp.Show();
+            await Task.Delay(420);
+            SaveVisualPng(exp, System.IO.Path.Combine(outDir, "app_explorer.png"));
+            exp.Close();
+
+            if (_barSets.Count > 0)
+            {
+                SaveVisualPng(_barSets[0].WeatherBar, System.IO.Path.Combine(outDir, "app_weather_pill.png"));
+            }
         }
         catch (Exception ex)
         {

@@ -29,7 +29,7 @@
             <RowDefinition Height="32" />   <!-- Status bar -->
         </Grid.RowDefinitions>
 
-        <!-- Row 0: Tab Strip (Matches Figma I239:7355) -->
+        <!-- Row 0: Tab Strip -->
         <Grid Grid.Row="0" Background="{DynamicResource Md3SurfaceContainer}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -68,7 +68,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- Row 1: Navigation, Breadcrumb Pill & Search Pill (Matches Figma I239:7376) -->
+        <!-- Row 1: Navigation, Breadcrumb Pill & Search Pill -->
         <Grid Grid.Row="1" Background="{DynamicResource Md3SurfaceContainerLow}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -91,7 +91,7 @@
                 </Button>
             </StackPanel>
 
-            <!-- Breadcrumb Pill (Radius 16, SurfaceContainerHigh matching Figma I239:7390) -->
+            <!-- Breadcrumb Pill (Radius 16, SurfaceContainerHigh) -->
             <Border Grid.Column="1"
                     Height="32"
                     CornerRadius="16"
@@ -141,7 +141,7 @@
             </Border>
         </Grid>
 
-        <!-- Row 2: Command Bar (Matches Figma Explorer command bar) -->
+        <!-- Row 2: Command Bar -->
         <Border Grid.Row="2"
                 Background="{DynamicResource Md3Surface}"
                 BorderBrush="{DynamicResource Md3OutlineVariant}"
@@ -206,7 +206,7 @@
 
             <!-- Content Surface -->
             <Grid Grid.Column="1" Background="{DynamicResource Md3Surface}" Margin="24,18,24,12">
-                <!-- HOME VIEW: Quick Access 3x2 Cards + Recent Files List (Matches Figma 239:7352) -->
+                <!-- HOME VIEW: Quick Access 3x2 Cards + Recent Files List -->
                 <ScrollViewer x:Name="HomeScrollViewer" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="Quick access"
